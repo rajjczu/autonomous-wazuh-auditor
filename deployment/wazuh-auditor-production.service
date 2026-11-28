@@ -7,7 +7,7 @@ After=wazuh-auditor-approval.socket
 
 [Service]
 Type=oneshot
-User=root
+# System service defaults to root; explicit User=root breaks Wazuh privilege separation on this host.
 ExecStart=/usr/bin/python3 /opt/wazuh-auditor/modules/production_workflow.py worker
 WorkingDirectory=/opt/wazuh-auditor
 Environment=PYTHONDONTWRITEBYTECODE=1

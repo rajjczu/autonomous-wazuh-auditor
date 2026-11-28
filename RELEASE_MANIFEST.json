@@ -1,6 +1,6 @@
 {
   "version": "2.7-channel-roles",
-  "generated": "2026-11-28T15:29:09.575280+00:00",
+  "generated": "2026-11-28T15:34:00.893682+00:00",
   "files": [
     {
       "path": ".gitattributes",
@@ -104,7 +104,7 @@
     },
     {
       "path": "deployment/wazuh-auditor-production.service",
-      "sha256": "9f2b5f692290bbabb6bf15a9053dd77d8744ba6633a7d05a9e70381cd0d14ea8"
+      "sha256": "d4e42f094e77091751516032a5c486dfc1d915d75df1b8e79fc02b3cc10f6573"
     },
     {
       "path": "deployment/wazuh-auditor-production.timer",
@@ -112,7 +112,7 @@
     },
     {
       "path": "deployment/wazuh-auditor-readiness.service",
-      "sha256": "cf7ee52a87ba59082407eb2685348d457a011f7a92130f893fe33beae7b0f1d0"
+      "sha256": "f87262c56875346cfafc783ce40151b4b1421d93fb9edabda855cda89e58e2c0"
     },
     {
       "path": "deployment/wazuh-auditor-readiness.timer",
