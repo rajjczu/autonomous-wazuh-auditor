@@ -131,6 +131,12 @@ class AgentStateTests(unittest.TestCase):
    def execute(self,a,state):state['ready_candidate']='decoder-fixture001';return {'public_status':'TESTS_PASSED','public_result':{},'private_result':{'rollback_verified':True}}
   p=Planner([action('test_candidate',{'candidate_ref':'C1'})]);r=agent.advance(self.db,self.row(),p,Tool(),self.base,1,2)
   self.assertEqual(r['status'],'EVIDENCE_NEEDED')
+ def test_verified_test_clears_an_earlier_resource_deferral_message(self):
+  class Tool:
+   def execute(self,a,state):state['ready_candidate']='decoder-fixture001';return {'public_status':'TESTS_PASSED','public_result':{},'private_result':{'rollback_verified':True}}
+  state=self.state();state['needs']='Earlier resource deferral';agent.save(self.db,self.row()['id'],state,'INVESTIGATING')
+  with patch.object(agent,'ready_verified',return_value=True):r=agent.advance(self.db,self.row(),Planner([action('test_candidate',{'candidate_ref':'C1'})]),Tool(),self.base,1,2)
+  self.assertEqual(r['status'],'READY');self.assertNotIn('needs',self.state())
  def test_failed_rollback_stops_case(self):
   class Tool:
    def execute(self,a,state):return {'public_status':'TESTS_FAILED','public_result':{},'private_result':{'rollback_verified':False,'error':'FIXTURE_FAILURE'}}

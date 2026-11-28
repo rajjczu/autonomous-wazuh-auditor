@@ -1,6 +1,6 @@
 {
   "version": "3.0-adaptive-investigation",
-  "generated": "2026-11-28T20:47:54.158685+00:00",
+  "generated": "2026-11-28T20:57:35.317136+00:00",
   "files": [
     {
       "path": ".gitattributes",
@@ -264,7 +264,7 @@
     },
     {
       "path": "docs/PROJECT_STATUS.md",
-      "sha256": "c6e5c5505344e52fbf29030bcf4c98c7d8107de49d9c70131558f4c7e03d3ddc"
+      "sha256": "c6f1c6577ad342a20028027d9810f06b4c27370df184660111a2e565180590e2"
     },
     {
       "path": "docs/PUBLICATION_AUDIT.md",
@@ -332,7 +332,7 @@
     },
     {
       "path": "modules/adaptive_agent.py",
-      "sha256": "9f158f01c673d503008b6a2ce47b90feadb41393c73cf843a6b45b8d94d8ffa8"
+      "sha256": "f076d67ccb28617757073bde17ac1a74392c5442b1d3011b8e025466869cc376"
     },
     {
       "path": "modules/adaptive_models.py",
@@ -616,7 +616,7 @@
     },
     {
       "path": "tests/test_adaptive_agent.py",
-      "sha256": "50026b4bc2141f81bcd2c64d70d87f3b06e774910bb9173e41a99ce8da841e27"
+      "sha256": "7f650c580801b2e7cc9420e556849ff73befebdc59bbe83a0c38df914ea1c516"
     },
     {
       "path": "tests/test_adaptive_xml.py",

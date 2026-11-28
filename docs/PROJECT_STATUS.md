@@ -2,7 +2,7 @@
 
 Publiczny kod wersji 3.0 pochodzi ze sprawdzonego wdrożenia audytora. Adresy, konta i nazwy botów zastąpiono przykładami; konfiguracje środowiska, prywatne XML, surowe zdarzenia, raporty, bazy i zgody nie są publikowane.
 
-Wersja obejmuje 246 testów jednostkowe i kontraktowe. Bieżący wynik publicznej kopii należy sprawdzać w GitHub Actions. Poprzednie testy infrastruktury obejmowały rzeczywisty restart i rollback sandboxa, niezależny watchdog i utratę procesu kontrolera; nie był to fizyczny test odcięcia zasilania.
+Wersja obejmuje 247 testów jednostkowe i kontraktowe. Bieżący wynik publicznej kopii należy sprawdzać w GitHub Actions. Poprzednie testy infrastruktury obejmowały rzeczywisty restart i rollback sandboxa, niezależny watchdog i utratę procesu kontrolera; nie był to fizyczny test odcięcia zasilania.
 
 Nowy worker pamięta hipotezy i wyniki, dobiera narzędzia oraz źródła na podstawie ustaleń i przyjmuje nowe identyfikatory zadań. Drugi model ocenia publiczną strategię. Prywatną zmianę weryfikują porównania lokalne i realny sandbox z obowiązkowym odtworzeniem. Szczegóły i granice: [ADAPTIVE_AGENT.md](ADAPTIVE_AGENT.md).
 

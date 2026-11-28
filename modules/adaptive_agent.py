@@ -296,6 +296,7 @@ def advance(db,row,planner,tools,base=BASE,max_steps=3,max_calls=4):
   if result['public_status']=='GUIDANCE_PUBLISHED':status='ADVISORY_READY';save(db,cid,state,status);break
   if result['public_status']=='TESTS_PASSED':
    status='READY' if ready_verified(state,base) else 'EVIDENCE_NEEDED'
+   if status=='READY':state.pop('needs',None)
    if status!='READY':state['needs']='Wynik narzędzia nie ma pełnego, aktualnego potwierdzenia testu i odtworzenia.'
    save(db,cid,state,status);break
   if status in ('WAITING_MODEL','WAITING_RESOURCES'):break
@@ -303,6 +304,7 @@ def advance(db,row,planner,tools,base=BASE,max_steps=3,max_calls=4):
    outcome=action['args']['outcome']
    if outcome=='READY':
     status='READY' if ready_verified(state,base) else 'EVIDENCE_NEEDED'
+    if status=='READY':state.pop('needs',None)
     if status!='READY':state['needs']='Model zakończył analizę bez potwierdzonego testu kandydata; wykonanie nie jest dostępne.'
    elif outcome=='NO_CHANGE_NEEDED':
     # An advisory conclusion never closes the owning task or proves recovery.
@@ -338,7 +340,10 @@ def run_unlocked(base=BASE,planner=None,tools=None,max_steps=3,max_calls=4,task_
     state=json.loads(r['state']);state['needs']='Przerwana operacja wymaga kontroli odtworzenia i ponownego testu.';save(db,r['id'],state,'RECOVERY_REVIEW',current+3600)
    for old in db.execute("SELECT id,state FROM cases WHERE status='READY'").fetchall():
     state=json.loads(old['state'])
-    if not ready_verified(state,base):
+    verified=ready_verified(state,base)
+    if verified and state.get('needs'):
+     state.pop('needs',None);save(db,old['id'],state,'READY',0)
+    if not verified:
      state['ready_candidate']=None;state['refs']={};state['candidate_refs']={};state['performed']=[]
      state['observations']=state['observations'][-2:];state['needs']='Stan lub ważność testu zmieniły się; agent ponownie zbiera dowody i przygotowuje kandydata.'
      save(db,old['id'],state,'REBASE_REQUIRED',current)
