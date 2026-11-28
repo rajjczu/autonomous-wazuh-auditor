@@ -37,6 +37,8 @@ Bot obsługi rozwiązań ma układ **Problemy → Propozycje → Zatwierdź i wy
 
 ## Dokumentacja
 
+[Opisy CVE, maszyny i zalecenia w kanale informacyjnym](docs/VULNERABILITY_NOTICES.md).
+
 1. [Instalacja i aktualizacja](docs/INSTALLATION.md)
 2. [Konfiguracja i poświadczenia](docs/CONFIGURATION.md)
 3. [Obsługa Telegram i panelu](docs/OPERATOR_GUIDE.md)

@@ -1,6 +1,6 @@
 {
-  "version": "2.7-channel-roles",
-  "generated": "2026-11-28T15:44:41.259652+00:00",
+  "version": "2.7-cve-explanations",
+  "generated": "2026-11-28T17:25:06.563558+00:00",
   "files": [
     {
       "path": ".gitattributes",
@@ -252,7 +252,7 @@
     },
     {
       "path": "docs/PROJECT_STATUS.md",
-      "sha256": "8db719cefc65b425335e831232e3c19c33e03862f9f522ac7610ad062fa7b155"
+      "sha256": "4da7c1e20535a3fe90d826b8922a31b61b883730e5166696e36e080b074c7028"
     },
     {
       "path": "docs/PUBLICATION_AUDIT.md",
@@ -273,6 +273,10 @@
     {
       "path": "docs/TROUBLESHOOTING.md",
       "sha256": "6f5683549901965efe1732fa9780c5851f7697b9fe36982779d11ed3d6dcd513"
+    },
+    {
+      "path": "docs/VULNERABILITY_NOTICES.md",
+      "sha256": "4e63f091db8914da1079e1c416298b53323e062109492c65c8e472be9211381d"
     },
     {
       "path": "examples/approval-policy.json.example",
@@ -396,7 +400,7 @@
     },
     {
       "path": "modules/finding_report.py",
-      "sha256": "275345a7dc1826a006dad89d823d93891a665bbef24cecd30f80b7abf1aa0920"
+      "sha256": "4a9b51529d187a74f2569871626c4f78b549d15ec9b3e65581d7704ff3d88712"
     },
     {
       "path": "modules/gap_analysis.py",
@@ -508,11 +512,11 @@
     },
     {
       "path": "modules/security_digest.py",
-      "sha256": "ebf1585c84da73da925e35b7c6885b5b22cc6086661076cfa967f68a9a02aa4c"
+      "sha256": "cf82ab7519f12098675204f0abe317705310cf6a544e0699679bb98177d656cd"
     },
     {
       "path": "modules/security_watch.py",
-      "sha256": "88e7e3c31cc49312fe680b18ce9a1cb23f3c00dc909b49bb7f9c85271a599a99"
+      "sha256": "84e49b32a8f5a1abe14c2aaebb87e8951411f6e4652c74347cb54b520833bc33"
     },
     {
       "path": "modules/single_action.py",
@@ -547,6 +551,10 @@
       "sha256": "fddba5e23a3d11a988f8aa00890a45651f04e007461e938f34d74b008c9cc388"
     },
     {
+      "path": "modules/vulnerability_explanations.py",
+      "sha256": "a4709a955d0694d2d325fbcf7e9c02078825226cad229be6c98fb695f23e4648"
+    },
+    {
       "path": "modules/wazuh_xml.py",
       "sha256": "8284753cfc344b709706df4c00ba13f0439fdcc5ca6651fd0973e4f9113217e4"
     },
@@ -556,7 +564,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "304f44d1529081a9d5aefa214ad4d31c405942ac5a06ea2df21d64a04327b410"
+      "sha256": "0b955832414fdec0eb3853ec5d552b71d556f69a5614c015d0a585cbf84cbd36"
     },
     {
       "path": "requirements.txt",
@@ -621,6 +629,10 @@
     {
       "path": "tests/test_sync_transactions.py",
       "sha256": "63bac8f1ede2c23a318752b494ad65cc50dbcd3250de1daa054a589ff5f086ef"
+    },
+    {
+      "path": "tests/test_vulnerability_explanations.py",
+      "sha256": "fa0e4d36444bd10539ca766f65c622fe26c3c2b66b365bbb7246e13b2bc444c9"
     },
     {
       "path": "tests/test_workflow.py",

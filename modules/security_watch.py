@@ -6,7 +6,7 @@ import monitor_store as store
 
 UTC=dt.timezone.utc
 FIELDS_ALERT=['timestamp','agent.id','agent.name','rule.id','rule.level','rule.description','rule.mitre.id']
-FIELDS_VULN=['agent.id','agent.name','host.os.name','host.os.type','host.os.version','package.name','package.version','package.architecture','vulnerability.id','vulnerability.severity','vulnerability.score.base','vulnerability.description','vulnerability.detected_at','vulnerability.reference','vulnerability.scanner.condition','vulnerability.scanner.reference','vulnerability.under_evaluation']
+FIELDS_VULN=['agent.id','agent.name','host.os.name','host.os.type','host.os.version','package.name','package.version','package.architecture','package.type','vulnerability.id','vulnerability.severity','vulnerability.score.base','vulnerability.description','vulnerability.detected_at','vulnerability.reference','vulnerability.scanner.condition','vulnerability.scanner.reference','vulnerability.under_evaluation']
 
 class Indexer:
     def __init__(self,inventory=False):
@@ -104,21 +104,19 @@ def alerts(base=BASE,client=None,epoch=None):
 
 def vulnerability_record(hit):
     s=hit['_source'];v=s.get('vulnerability',{});p=s.get('package',{});a=s.get('agent',{});host=s.get('host',{}).get('os',{})
-    row={'agent_id':clean(a.get('id'),20),'agent':clean(a.get('name'),100),'os':clean(host.get('name'),100),'os_type':clean(host.get('type'),30),
+    row={'agent_id':clean(a.get('id'),20),'agent':clean(a.get('name'),100),'os':clean(host.get('name'),100),'os_type':clean(host.get('type'),30),'os_version':clean(host.get('version'),60),
          'cve':clean(v.get('id'),50),'severity':clean(v.get('severity'),30),'score':v.get('score',{}).get('base'),
-         'package':clean(p.get('name'),200),'version':clean(p.get('version'),200),'architecture':clean(p.get('architecture'),40),
+         'package':clean(p.get('name'),200),'version':clean(p.get('version'),200),'architecture':clean(p.get('architecture'),40),'package_type':clean(p.get('type'),40),
          'description':clean(v.get('description'),2400),'detected':clean(v.get('detected_at'),60),'under_evaluation':bool(v.get('under_evaluation')),
          'condition':clean(v.get('scanner',{}).get('condition'),400),'reference':clean(v.get('reference'),1000),'cti_reference':clean(v.get('scanner',{}).get('reference'),1000)}
     row['key']=sha(canonical([row[k] for k in ('agent_id','cve','package','version','architecture')]))
     return row
 
 def remediation(row):
-    family=row.get('os_type','').lower();package=row['package']
-    if family in ('debian','ubuntu'):action=f'Sprawdź poprawkę dla pakietu {package} w repozytorium producenta systemu (apt-cache policy), przygotuj aktualizację pakietu w oknie serwisowym.'
-    elif family in ('windows',):action='Sprawdź odpowiadającą poprawkę KB lub aktualizację aplikacji u producenta i zaplanuj instalację oraz ewentualny restart.'
-    elif family in ('rhel','centos','rocky','almalinux','fedora'):action=f'Sprawdź erratę producenta i dostępną poprawkę pakietu {package} (dnf updateinfo); zaplanuj aktualizację.'
-    else:action=f'Sprawdź biuletyn producenta dla {package} i wersji {row["version"]}; zaplanuj aktualizację do wersji naprawionej.'
-    return action+(' Dla jądra Linux sprawdź na hoście uname -r: stary pakiet może być zainstalowany, lecz nieaktywny. Aktywne podatne jądro wymaga aktualizacji właściwego metapakietu i restartu; nieaktualne nieużywane pakiety ocenia się oddzielnie. ' if package.startswith(('linux-image','kernel')) else ' ')+('Warunek przypisania Wazuh: '+row['condition']+'. Granicę wersji potwierdź w biuletynie dystrybucji.' if row.get('condition') else ' Wersja naprawiona nie jest podana w tym odczycie — nie zgaduj numeru.')+' Sprawdź backporty dystrybucji, rzeczywiste użycie i dostępność usługi. Po zmianie odśwież Syscollector i potwierdź zniknięcie wpisu. Brak poprawki: ogranicz ekspozycję zgodnie z biuletynem. Audytor nie instaluje aktualizacji.'
+    from vulnerability_explanations import explanation
+    action=explanation(row)[2]
+    return action+' '+('Warunek przypisania Wazuh: '+row['condition']+'. Próg potwierdź w biuletynie właściwego systemu.' if row.get('condition') else ' Wersja naprawiona nie jest podana w odczycie; nie zgaduj numeru.')+' Po poprawce sprawdź wersję, działanie aplikacji i odświeżony inwentarz Wazuh. Audytor nie instaluje aktualizacji.'
+
 
 def vulnerabilities(base=BASE,client=None):
     client=client or Indexer(True)
@@ -145,6 +143,9 @@ def vulnerabilities(base=BASE,client=None):
           'hosts':dict(hosts),'severity':dict(severities),'new':len(new),'resolved_since_previous':len(resolved),'initial_baseline':old is None,
           'high_critical_new':sum(unique[k]['severity'].lower() in ('high','critical') for k in new),
           'top':top,'inventory_identity':sha(canonical(sorted(keys))),'kev_package_findings':sum(r['known_exploited'] for r in rows),'inventory_file':'vulnerability-inventory-latest.json.gz','scope':'Pełny stan Wazuh, nie dowód wykorzystania. Zniknięcie wpisu może wynikać także ze zmiany inwentarza/klasyfikacji. PDF: 100 najpilniejszych wpisów; pełny inwentarz w załączniku gzip JSON.'}
+        from vulnerability_explanations import cards
+        report['vulnerability_cards']=cards(priority,limit=3)
+        report['card_scope']='full_inventory'
         raw=gzip.compress(canonical({'time':report['time'],'findings':rows}),mtime=0)
         atomic(base/'reports/vulnerability-inventory-latest.json.gz',raw,raw=True)
         atomic(base/'reports/vulnerabilities-latest.json',report)
@@ -153,8 +154,18 @@ def vulnerabilities(base=BASE,client=None):
         urgent=[unique[k] for k in new if unique[k]['severity'].lower() in ('high','critical')]
         if urgent:
             from telegram_channels import send_alerts
-            text=f"WAZUH — NOWE PODATNOŚCI HIGH/CRITICAL\nNowe wpisy pakietów: {len(urgent)}; wszystkie nowe: {len(new)}.\n"+'\n'.join(f"• {r['agent'] or r['agent_id']}: {r['cve']}, {r['severity']}, {r['package']} {r['version']}" for r in urgent[:8])+"\nWpływ zależy od ekspozycji i użycia podatnego komponentu. Sprawdź biuletyn dostawcy i zaplanuj poprawkę; skaner nie potwierdza wykorzystania luki."
-            store.notice(db,store.key('urgent-vulnerabilities',sorted(r['key'] for r in urgent)),'VULNERABILITY_ALERT',lambda:send_alerts(text))
+            from vulnerability_explanations import urgent_parts
+            parts=urgent_parts(priority,urgent,len(new),report['time'])
+            receipt={'time':report['time'],'kind':'VULNERABILITY_ALERT','status':'PREPARED','cves':list(dict.fromkeys(r['cve'] for r in urgent)),'parts':parts,'message_ids':[]}
+            def deliver():
+                receipt['status']='SENDING';atomic(base/'reports/vulnerability-notice-latest.json',receipt)
+                for part in parts:
+                    receipt['message_ids'].append(send_alerts(part))
+                    atomic(base/'reports/vulnerability-notice-latest.json',receipt)
+                return True
+            status=store.notice(db,store.key('urgent-vulnerabilities',sorted(r['key'] for r in urgent)),'VULNERABILITY_ALERT',deliver)
+            receipt['status']=status;atomic(base/'reports/vulnerability-notice-latest.json',receipt)
+
 
         return report
 
