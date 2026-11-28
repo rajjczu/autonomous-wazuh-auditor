@@ -1,13 +1,13 @@
 # Stan i granice weryfikacji
 
-Publiczny eksport powstał 28 listopada 2026 z wcześniej sprawdzonej kopii wdrożenia modułów 2.7. Adresy, nazwy kont i botów zostały zastąpione neutralnymi przykładami; historyczny hook poprzedniego projektu nie jest dołączony.
+Publiczny kod wersji 3.0 pochodzi ze sprawdzonego wdrożenia audytora. Adresy, konta i nazwy botów zastąpiono przykładami; konfiguracje środowiska, prywatne XML, surowe zdarzenia, raporty, bazy i zgody nie są publikowane.
 
-Aktualne moduły produkcyjne przeszły 195 testów jednostkowe i kontraktowe; publiczna kopia ma dodatkowe testy eksportu. W izolowanym Wazuh potwierdzono rzeczywiste zastosowanie kandydata, restart, komplet 7 regresji oraz osobną próbę z wymuszonym błędem, rollbackiem i kontrolą odtworzonego stanu. Testy odtworzenia sandboxa obejmowały utratę procesu kontrolera i niezależny watchdog. Nie był to fizyczny test odcięcia zasilania.
+Wersja obejmuje 242 testy jednostkowe i kontraktowe. Bieżący wynik publicznej kopii należy sprawdzać w GitHub Actions. Poprzednie testy infrastruktury obejmowały rzeczywisty restart i rollback sandboxa, niezależny watchdog i utratę procesu kontrolera; nie był to fizyczny test odcięcia zasilania.
 
-Nie przeniesiono prywatnych raportów, logów, kandydatów, zgód ani historii operacyjnej. Stan konkretnego środowiska jest odczytywany lokalnie; ten dokument nie potwierdza bieżącego stanu żadnego serwera. Wyniki publicznej kopii i bieżącego commita należy sprawdzać w GitHub Actions i raporcie publikacji.
+Nowy worker pamięta hipotezy i wyniki, dobiera narzędzia oraz źródła na podstawie ustaleń i przyjmuje nowe identyfikatory zadań. Drugi model ocenia publiczną strategię. Prywatną zmianę weryfikują porównania lokalne i realny sandbox z obowiązkowym odtworzeniem. Szczegóły i granice: [ADAPTIVE_AGENT.md](ADAPTIVE_AGENT.md).
 
-Automatycznie przygotowywany szablon obejmuje jedną konkretną operację porządkowania 58 identycznych definicji Sysmon. Nie potwierdza to pełnego pokrycia wszystkich typów zdarzeń Sysmon ani redukcji alertów czy obciążenia. Prywatne testy historyczne mają ograniczoną reprezentatywność.
+Kompilator wykonuje trzy typowane operacje XML. Nie uruchamia dowolnego kodu modelu. Niepotwierdzony FP, brak pokrycia lub brak wykonawcy pozostają widocznymi ograniczeniami. Historyczne próbki nie dowodzą zachowania dla całego przyszłego ruchu. Nie wykazano redukcji alertów ani obciążenia przez porządkowanie definicji.
 
-Samo włączenie dispatchera nie oznacza gotowości produkcji. Niepotwierdzony odczyt MITRE, błędy walidacji, nieaktualne testy lub presja zasobów nadal blokują wykonanie przed zmianą plików. Nie dodano obejścia tych blokad. Niepewne przerwanie operacji wymaga sprawdzenia przez operatora.
+Świeżość testów, zgodność stanu bazowego, usługi, MITRE i zasoby nadal blokują niebezpieczne wdrożenie. Jedna zgoda na konkretną gotową propozycję uruchamia wykonanie. Model nie udziela sobie zgody. Stan konkretnego środowiska jest sprawdzany lokalnie; ten dokument go nie potwierdza.
 
-Repozytorium nie zawiera Wazuh, jego prywatnego rulesetu, certyfikatów, danych klientów ani gotowej konfiguracji umożliwiającej wdrożenie na dowolnym serwerze. Przykłady są wyłączone. Import Zabbix, utworzenie kont i dobór dostępnych modeli to kroki konkretnego środowiska.
+Repozytorium nie zawiera Wazuh ani gotowej konfiguracji umożliwiającej uruchomienie w dowolnym środowisku. Przykłady są wyłączone. Konta, modele, klucze i integracje wymagają konfiguracji właściciela.

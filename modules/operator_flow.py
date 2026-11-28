@@ -38,6 +38,18 @@ def format_problem(row):
 def brief(base=BASE,channel='technical'):
     rows=problems(base,channel);stamp=dt.datetime.now(ZoneInfo('Europe/Warsaw')).strftime('%d.%m %H:%M')
     title='WAZUH — '+('PROBLEMY TECHNICZNE' if channel=='technical' else 'PROBLEMY Z ALERTAMI')+' | '+stamp
-    return [title,*[format_problem(r) for r in rows], 'Problemy — pełna lista. Propozycje — wyłącznie gotowe zmiany z przyciskiem „Zatwierdź i wykonaj”.'] if rows else [title,'Brak problemów w dostępnych ostatnich odczytach. Nie oznacza to pełnego pokrycia wszystkich zagrożeń.','Problemy — lista ustaleń. Propozycje — gotowe zmiany.']
+    return [title,*[format_problem(r) for r in rows],*(adaptive_progress(base) if channel=='technical' else []), 'Problemy — pełna lista. Propozycje — wyłącznie gotowe zmiany z przyciskiem „Zatwierdź i wykonaj”.'] if rows else [title,'Brak problemów w dostępnych ostatnich odczytach. Nie oznacza to pełnego pokrycia wszystkich zagrożeń.','Problemy — lista ustaleń. Propozycje — gotowe zmiany.']
+
+def adaptive_progress(base=BASE):
+    current=report(base,'adaptive-agent-latest')
+    if not current:return []
+    labels={'DISCOVERED':'czeka na analizę','INVESTIGATING':'sprawdza hipotezy','RUNNING_TOOL':'wykonuje sprawdzenie','WAITING_MODEL':'czeka na model lub limit API','WAITING_RESOURCES':'czeka na zasoby','READY':'zmiana po testach; sprawdź Propozycje','EVIDENCE_NEEDED':'potrzebuje dowodów','ADVISORY_READY':'przygotował publiczne zalecenia','OBSERVATION_ONLY':'wynik obserwacji; bez potwierdzonej naprawy','RECOVERY_REVIEW':'wstrzymany do sprawdzenia odtworzenia','REBASE_REQUIRED':'ponawia analizę zmienionego stanu'}
+    domains={'decoder_integrity':'Dekodery','rule_integrity':'Reguły','mitre_mapping':'Mapowanie MITRE','resource_pressure':'Zasoby','agent_connectivity':'Łączność agentów','reputation_queue':'Kolejka reputacji','vulnerability':'Rozwiązania podatności','telemetry':'Telemetria','unknown':'Nowy problem'}
+    rows=[c for c in current.get('cases',[]) if c.get('status') not in ('NOT_OBSERVED','SUPERSEDED')]
+    lines=['AUTONOMICZNA ANALIZA — '+str(current.get('time','brak daty'))]
+    for c in rows[:5]:
+        lines.append(domains.get(c['domain'],c['domain'])+': '+labels.get(c['status'],c['status'])+f"; wykonane kroki: {c['steps']}."+((' '+str(c['needs'])[:350]) if c.get('needs') else ''))
+    return ['\n'.join(lines)]
+
 
 def details(base=BASE,channel='technical'):return '\n\n'.join(brief(base,channel))

@@ -56,6 +56,8 @@ def diagnose(key,base,vtpath):
         configured=[{'path':c['path'],'filtered':l.get('filtered')} for c in e['configuration_inventory'] for b in c['blocks'] for l in b['localfiles'] if l.get('channel','').casefold()==channel.casefold()]
         observed=[b for b in a['windows_channels']['buckets'] if b['key'].casefold()==channel.casefold()]
         return {'evidence':{'central_config_matches':configured,'alert_buckets':observed,'inventory_errors':e.get('errors',[])},'recommendation':'Verify effective Windows agent configuration and endpoint event generation. Absence in alerts is not absence of ingestion.'}
+    from adaptive_agent import enabled as adaptive_enabled
+    if adaptive_enabled(base):return {'evidence':{'adaptive_engine':'PENDING_OR_RUNNING'},'recommendation':'Adaptive investigation accepts this task without a fixed task-id recipe; see adaptive-agent-latest.json.'}
     return None
 
 def run(base,limit,vtpath):

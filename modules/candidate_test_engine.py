@@ -21,7 +21,7 @@ HELPER='/opt/wazuh-lab/bin/sandbox_transaction.py'
 
 def test_bundle():
     names=('candidate_test_engine.py','logtest_parser.py','auditor_common.py','wazuh_xml.py','raw_evidence_collector.py',
-           'detection_lab.py','lab_regression.py','lab_controller.py','lab_integrity.py','lab_sync.py')
+           'detection_lab.py','lab_regression.py','lab_controller.py','lab_integrity.py','lab_sync.py','adaptive_xml.py')
     return {name:sha((Path(__file__).parent/name).read_bytes()) for name in names}
 
 def rpc(request,timeout=300):
@@ -95,7 +95,7 @@ def load_candidate(base,cid):
     folder=base/'proposals/candidates'/cid
     if folder.is_symlink():raise ValueError('UNSAFE_CANDIDATE')
     manifest=read_json(folder/'manifest.json')
-    if manifest['id']!=cid or manifest['type'] not in ('rule','decoder') or manifest.get('expected_results',{}).get('comparison') not in ('EXACT_EQUIVALENCE','DECLARED_EXPECTATIONS'):
+    if manifest['id']!=cid or manifest['type'] not in ('rule','decoder') or manifest.get('expected_results',{}).get('comparison') not in ('EXACT_EQUIVALENCE','DECLARED_EXPECTATIONS','DECODER_FIELD_RENAME','MITRE_REPLACEMENT'):
         raise ValueError('UNSUPPORTED_CANDIDATE_CONTRACT')
     if not 1<=len(manifest['changes'])<=8:raise ValueError('CHANGE_COUNT')
     files={}
@@ -115,6 +115,9 @@ def verify_production(expected):
     return current
 
 def compare_results(before,after,contract):
+    if contract['comparison'] in ('DECODER_FIELD_RENAME','MITRE_REPLACEMENT'):
+        from adaptive_xml import compare
+        return compare(before,after,contract)
     delta=differences(before,after)
     if contract['comparison']=='EXACT_EQUIVALENCE':
         if delta:raise RuntimeError('SEMANTIC_RESULTS_CHANGED')
@@ -166,6 +169,8 @@ def run(cid,base=BASE,activate=False):
             events+=extra
             identities += [record_identity(next(c for c in cases if c['event_id']==eid)) for eid in ('1','3','5')]
             before,seconds=execute_events(events,identities,no_full_log_rules(),private/'baseline-unparsed.txt')
+            from adaptive_xml import verify_source_fields
+            verify_source_fields(before,cases,manifest['expected_results'])
             atomic(private/'baseline.json',before)
             report['steps']['baseline_cases']={'count':len(before),'historical':len(cases),'synthetic_dependency_variations':len(extra),'seconds':seconds,'sha256':sha(canonical(before))}
             verify_production(manifest['production_fingerprint'])

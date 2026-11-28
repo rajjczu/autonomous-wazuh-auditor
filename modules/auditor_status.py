@@ -139,6 +139,8 @@ def build_status(base=BASE):
         if key=='vulnerabilities':data={k:data[k] for k in ('time','status','total_package_findings','distinct_cves','severity','new','resolved_since_previous') if k in data}
         if key=='security_alerts':data={k:data[k] for k in ('time','status','new_events','count','lag_seconds') if k in data}
         result['monitoring'][key]={**data,'freshness':age}
+    adaptive,age=report(base,'adaptive-agent-latest')
+    result['adaptive']={'time':adaptive.get('time'),'counts':adaptive.get('counts',{}),'freshness':age,'cases':[{'domain':c.get('domain'),'status':c.get('status'),'steps':c.get('steps'),'updated':c.get('updated'),'next_run':c.get('next_run'),'last_tool':c.get('last_tool'),'last_result':c.get('last_result'),'sources_count':len(c.get('sources',[]))} for c in adaptive.get('cases',[])[:20]]}
     return result
 
 def main():

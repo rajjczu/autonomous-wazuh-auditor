@@ -1,6 +1,6 @@
 {
-  "version": "2.7-cve-explanations",
-  "generated": "2026-11-28T17:25:06.563558+00:00",
+  "version": "3.0-adaptive-investigation",
+  "generated": "2026-11-28T20:28:26.991299+00:00",
   "files": [
     {
       "path": ".gitattributes",
@@ -45,6 +45,14 @@
     {
       "path": "deployment/wazuh-alert-intelligence.timer",
       "sha256": "307a59e106325e7aeebaef15d1dd643026ff7560a6e9ba2dd8f2e7255a41bba9"
+    },
+    {
+      "path": "deployment/wazuh-auditor-adaptive.service",
+      "sha256": "8b40255589cd6d847557ff99137e5e39f69747e79b57e8e494b915654f7daa18"
+    },
+    {
+      "path": "deployment/wazuh-auditor-adaptive.timer",
+      "sha256": "5db87111ec038b70bfdfeb9d71ca44d499024bafb00d4639a0053adefe461c45"
     },
     {
       "path": "deployment/wazuh-auditor-ai.service",
@@ -219,6 +227,10 @@
       "sha256": "2c446cd40f16fa99e4861bf2b0b0061313c29b0a76f787a43292dec9fb2e3961"
     },
     {
+      "path": "docs/ADAPTIVE_AGENT.md",
+      "sha256": "d6c0254189190663be352a076020056614f12af21b4a4dfc90fa990ff1d809bd"
+    },
+    {
       "path": "docs/ARCHITECTURE.md",
       "sha256": "dce26b8d7f831b81f8ee73f880a1c61570dbf21511a91308b36641f9234b634d"
     },
@@ -232,7 +244,7 @@
     },
     {
       "path": "docs/INSTALLATION.md",
-      "sha256": "948d737fc6ab8f5d69123f705518ffa975a7f2dad5a960c52c74aff38e8dfd42"
+      "sha256": "0e5264edd700f051b71e2f367b8ae4b851d0a8f729cec20ef22d3e93d650ee47"
     },
     {
       "path": "docs/MONITORING_2_6.md",
@@ -252,7 +264,7 @@
     },
     {
       "path": "docs/PROJECT_STATUS.md",
-      "sha256": "4da7c1e20535a3fe90d826b8922a31b61b883730e5166696e36e080b074c7028"
+      "sha256": "2b7abb3fcf3e44b67188fc169a45042222aaff1ddb58746c1a0016ac6eff7703"
     },
     {
       "path": "docs/PUBLICATION_AUDIT.md",
@@ -319,6 +331,26 @@
       "sha256": "6c4fe289e56219923594ae4621247f9c25823edbd07e5d26f1324f873805701f"
     },
     {
+      "path": "modules/adaptive_agent.py",
+      "sha256": "a9ff1161b068c9bdec62c324a98dfb6736c7c6f35f406400c75cf9fa5bcec53e"
+    },
+    {
+      "path": "modules/adaptive_models.py",
+      "sha256": "ae1099855e39ab2e9c87773fb86c972c1ec67eb9202fad1e22e025ede37e6b6e"
+    },
+    {
+      "path": "modules/adaptive_protocol.py",
+      "sha256": "de05d1095e0395c226720aef3760422708a432546d38b2e1c9d68d11b0ea6e00"
+    },
+    {
+      "path": "modules/adaptive_research.py",
+      "sha256": "d0e34a06210728d73d4eb19ec1283837815db5a8e0eb3f11c2acedcf632fc0af"
+    },
+    {
+      "path": "modules/adaptive_xml.py",
+      "sha256": "b26a039f04c22b30e075b35490b360e90e9fb330bdefd228b2a59beb2ea6ad25"
+    },
+    {
       "path": "modules/ai_model_health.py",
       "sha256": "21e65bbd7eae8e84b54ac22aa359d3216a7fa3031c3ab0cb2058407cf6ba2dd9"
     },
@@ -348,7 +380,7 @@
     },
     {
       "path": "modules/auditor_status.py",
-      "sha256": "2f5516d07aac0dc8cf99ccfe411f64ed6516c7a4805792b594d2e36bda27f53a"
+      "sha256": "cd673623f1980da373577bc34ed492109c7ec54adc255646c66f0e5eab85affb"
     },
     {
       "path": "modules/candidate_factory.py",
@@ -364,7 +396,7 @@
     },
     {
       "path": "modules/candidate_test_engine.py",
-      "sha256": "ea427a012c516cbb9ab30b66a03ab3dc56d7596106949cb3d63441e1f7b8c35f"
+      "sha256": "b7f7e426417d83de894dc779157a17b1a8f515b8f10afb97d2dbcfd810cccce3"
     },
     {
       "path": "modules/decision_engine.py",
@@ -460,7 +492,7 @@
     },
     {
       "path": "modules/operator-ui.html",
-      "sha256": "0c917a6f3cc1ed29523f86e16ec8750d0822e5bac54a1c786aa3922108fa4a29"
+      "sha256": "be82ae7ebabdc517fe6ac1f204816853b8fce9be8a04dd68fd69d61f0371b52c"
     },
     {
       "path": "modules/operator_explanations.py",
@@ -468,7 +500,7 @@
     },
     {
       "path": "modules/operator_flow.py",
-      "sha256": "cae6716faef3a4abf129f23dc2e2f0a4e15975d7047c22617130b04065a2eca0"
+      "sha256": "5a398985355853bfc939b32a62f031d6535548db3f9751009c693e604c7b987f"
     },
     {
       "path": "modules/operator_web.py",
@@ -480,7 +512,7 @@
     },
     {
       "path": "modules/pipeline.py",
-      "sha256": "18dde5c4d960b40609a927fe06cbc2bd0cfcb4ab9003bb33ccaca88c979542f7"
+      "sha256": "8deda9a6396e5a1e820e04b669777e3e5e28435a42cc76bd7529be6a14cc9a20"
     },
     {
       "path": "modules/production_workflow.py",
@@ -512,15 +544,15 @@
     },
     {
       "path": "modules/security_digest.py",
-      "sha256": "cf82ab7519f12098675204f0abe317705310cf6a544e0699679bb98177d656cd"
+      "sha256": "8ee8da8218bc733c6cfe029a44279cba134cd411bff699622cf8b12d9d2686a2"
     },
     {
       "path": "modules/security_watch.py",
-      "sha256": "84e49b32a8f5a1abe14c2aaebb87e8951411f6e4652c74347cb54b520833bc33"
+      "sha256": "492b1acd86fc117992a23d52f481686ec03e40776d791f8a1f2711b405447445"
     },
     {
       "path": "modules/single_action.py",
-      "sha256": "6da4f872749f58f35dbbd03d65007f192ac615d32add02eee8c7682ab9005503"
+      "sha256": "e8ec7b79be22807e1f1e579bd53d8e74dd6a66c1cf068aeb1433e6d610833529"
     },
     {
       "path": "modules/solution_engine.py",
@@ -532,7 +564,7 @@
     },
     {
       "path": "modules/task_executor.py",
-      "sha256": "db41a0a43cadec487109563487e0578564f44c090cc9ef8748c57c9b5a9fe36e"
+      "sha256": "6d35a9b00559fe64dd7dfea93dcbc8608e101ff4c0c363f83ffb385dc3671810"
     },
     {
       "path": "modules/task_manager.py",
@@ -552,7 +584,7 @@
     },
     {
       "path": "modules/vulnerability_explanations.py",
-      "sha256": "a4709a955d0694d2d325fbcf7e9c02078825226cad229be6c98fb695f23e4648"
+      "sha256": "fecd17f9e78dac0134bad362d8ea52dea77f85697dcce12b7b2ee325b9b2cccf"
     },
     {
       "path": "modules/wazuh_xml.py",
@@ -564,7 +596,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "0b955832414fdec0eb3853ec5d552b71d556f69a5614c015d0a585cbf84cbd36"
+      "sha256": "d7b2d6a1990fbad81e3bdc66f6307a4cddfc024ff91bf342800358f60c844b8b"
     },
     {
       "path": "requirements.txt",
@@ -581,6 +613,14 @@
     {
       "path": "SECURITY.md",
       "sha256": "e373be2dbcd4a0185f6b54b92569dfc9fa1ada7b0d903e48a2b851e34a1582e0"
+    },
+    {
+      "path": "tests/test_adaptive_agent.py",
+      "sha256": "26330e454a3a0355f3aa88e8b57420d7a42b3d05630e01a6004f30825b852e36"
+    },
+    {
+      "path": "tests/test_adaptive_xml.py",
+      "sha256": "45a0e33d5af62b5dfba3c4ae664569d1aac100b11de1f56d2eb8d6b3d9c31e06"
     },
     {
       "path": "tests/test_auditor_bot.py",

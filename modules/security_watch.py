@@ -112,9 +112,9 @@ def vulnerability_record(hit):
     row['key']=sha(canonical([row[k] for k in ('agent_id','cve','package','version','architecture')]))
     return row
 
-def remediation(row):
+def remediation(row,base=BASE):
     from vulnerability_explanations import explanation
-    action=explanation(row)[2]
+    action=explanation(row,base)[2]
     return action+' '+('Warunek przypisania Wazuh: '+row['condition']+'. Próg potwierdź w biuletynie właściwego systemu.' if row.get('condition') else ' Wersja naprawiona nie jest podana w odczycie; nie zgaduj numeru.')+' Po poprawce sprawdź wersję, działanie aplikacji i odświeżony inwentarz Wazuh. Audytor nie instaluje aktualizacji.'
 
 
@@ -138,13 +138,13 @@ def vulnerabilities(base=BASE,client=None):
         severities=collections.Counter(r['severity'] for r in rows);hosts=collections.Counter(r['agent'] or r['agent_id'] for r in rows)
         priority=sorted(rows,key=lambda r:(r.get('known_exploited',False),r['severity'].lower()=='critical',r['severity'].lower()=='high',float(r['score'] or 0)),reverse=True)
         top=priority[:100]
-        for r in top:r['recommendation']=remediation(r)
+        for r in top:r['recommendation']=remediation(r,base)
         report={'time':now(),'status':'OK','total_package_findings':len(rows),'distinct_cves':len({r['cve'] for r in rows}),
           'hosts':dict(hosts),'severity':dict(severities),'new':len(new),'resolved_since_previous':len(resolved),'initial_baseline':old is None,
           'high_critical_new':sum(unique[k]['severity'].lower() in ('high','critical') for k in new),
           'top':top,'inventory_identity':sha(canonical(sorted(keys))),'kev_package_findings':sum(r['known_exploited'] for r in rows),'inventory_file':'vulnerability-inventory-latest.json.gz','scope':'Pełny stan Wazuh, nie dowód wykorzystania. Zniknięcie wpisu może wynikać także ze zmiany inwentarza/klasyfikacji. PDF: 100 najpilniejszych wpisów; pełny inwentarz w załączniku gzip JSON.'}
         from vulnerability_explanations import cards
-        report['vulnerability_cards']=cards(priority,limit=3)
+        report['vulnerability_cards']=cards(priority,limit=3,base=base)
         report['card_scope']='full_inventory'
         raw=gzip.compress(canonical({'time':report['time'],'findings':rows}),mtime=0)
         atomic(base/'reports/vulnerability-inventory-latest.json.gz',raw,raw=True)
@@ -155,7 +155,7 @@ def vulnerabilities(base=BASE,client=None):
         if urgent:
             from telegram_channels import send_alerts
             from vulnerability_explanations import urgent_parts
-            parts=urgent_parts(priority,urgent,len(new),report['time'])
+            parts=urgent_parts(priority,urgent,len(new),report['time'],base)
             receipt={'time':report['time'],'kind':'VULNERABILITY_ALERT','status':'PREPARED','cves':list(dict.fromkeys(r['cve'] for r in urgent)),'parts':parts,'message_ids':[]}
             def deliver():
                 receipt['status']='SENDING';atomic(base/'reports/vulnerability-notice-latest.json',receipt)

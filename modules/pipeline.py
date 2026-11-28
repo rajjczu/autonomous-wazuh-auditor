@@ -156,36 +156,44 @@ def cycle(base=BASE,test_candidates=True):
         stage(report,'live_evidence',live_evidence)
         if (base/'proposals/evidence-200153-latest.json').exists():
             stage(report,'legacy_evidence_classification',lambda:advisory_cli(base,'candidate_generator.py'))
-        state=latest_candidate(base)
-        if state and state['status']=='TESTED_PENDING_HUMAN_REVIEW':
-            test=base/'proposals/candidates'/state['id']/'test-report.json'
-            if not fresh(test,86400):
-                atomic(base/'proposals/candidates'/state['id']/'state.json',{**state,'status':'SUPERSEDED','time':now(),'reason':'TEST_WINDOW_EXPIRED'})
-                state={**state,'status':'SUPERSEDED'}
-        if sample and decoders and sample['status']=='READY' and decoders['status']=='READY':
-            if not state or state['status']=='SUPERSEDED':
-                from candidate_factory import redundant_sysmon
-                state=stage(report,'candidate_factory',lambda:redundant_sysmon(base,sample_id=sample['sample_id']))
-            if state and state['status'] in ('CANDIDATE_NOT_TESTED','HOLD') and test_candidates:
-                path=base/'proposals/candidates'/state['id']/'attempts.json'
-                attempts=read_json(path) if path.exists() else {'attempts':0,'last':0}
-                if attempts['attempts']<3 and time.time()-attempts['last']>7200:
-                    from candidate_test_engine import run
-                    synchronized=stage(report,'lab_sync',lambda:advisory_cli(base,'lab_sync.py',['sync'],timeout=600))
-                    attempts.update(attempts=attempts['attempts']+1,last=time.time());atomic(path,attempts)
-                    tested=stage(report,'candidate_test',lambda:run(state['id'],base)) if synchronized else None
-                    if tested:
-                        history(base,state['id'],tested['status'])
-                        state={**state,'status':tested['status']}
+        from adaptive_agent import enabled as adaptive_enabled
+        if adaptive_enabled(base):
+            def adaptive_status():
+                path=base/'reports/adaptive-agent-latest.json'
+                current=read_json(path) if path.exists() else {}
+                return {'status':'ADAPTIVE_AGENT_OWNS_GENERATION','time':current.get('time'),'counts':current.get('counts',{})}
+            stage(report,'adaptive_investigation',adaptive_status)
+        else:
+            state=latest_candidate(base)
             if state and state['status']=='TESTED_PENDING_HUMAN_REVIEW':
-                def offer():
-                    import approval_engine
-                    policy=approval_engine.policy()
-                    if policy.get('hook_installed') is not True:return {'status':'HOLD_EXTERNAL_BOT_PATCH_APPROVAL_REQUIRED'}
-                    result={'id':state['id'],'status':'AWAITING_OPERATOR_REVIEW','scope':'No automatic consent messages; use Propozycje.'}
-                    if result.get('status')=='REJECTED':atomic(base/'proposals/candidates'/state['id']/'state.json',{**state,'status':'REJECTED','time':now()})
-                    return result
-                stage(report,'approval_offer',offer)
+                test=base/'proposals/candidates'/state['id']/'test-report.json'
+                if not fresh(test,86400):
+                    atomic(base/'proposals/candidates'/state['id']/'state.json',{**state,'status':'SUPERSEDED','time':now(),'reason':'TEST_WINDOW_EXPIRED'})
+                    state={**state,'status':'SUPERSEDED'}
+            if sample and decoders and sample['status']=='READY' and decoders['status']=='READY':
+                if not state or state['status']=='SUPERSEDED':
+                    from candidate_factory import redundant_sysmon
+                    state=stage(report,'candidate_factory',lambda:redundant_sysmon(base,sample_id=sample['sample_id']))
+                if state and state['status'] in ('CANDIDATE_NOT_TESTED','HOLD') and test_candidates:
+                    path=base/'proposals/candidates'/state['id']/'attempts.json'
+                    attempts=read_json(path) if path.exists() else {'attempts':0,'last':0}
+                    if attempts['attempts']<3 and time.time()-attempts['last']>7200:
+                        from candidate_test_engine import run
+                        synchronized=stage(report,'lab_sync',lambda:advisory_cli(base,'lab_sync.py',['sync'],timeout=600))
+                        attempts.update(attempts=attempts['attempts']+1,last=time.time());atomic(path,attempts)
+                        tested=stage(report,'candidate_test',lambda:run(state['id'],base)) if synchronized else None
+                        if tested:
+                            history(base,state['id'],tested['status'])
+                            state={**state,'status':tested['status']}
+                if state and state['status']=='TESTED_PENDING_HUMAN_REVIEW':
+                    def offer():
+                        import approval_engine
+                        policy=approval_engine.policy()
+                        if policy.get('hook_installed') is not True:return {'status':'HOLD_EXTERNAL_BOT_PATCH_APPROVAL_REQUIRED'}
+                        result={'id':state['id'],'status':'AWAITING_OPERATOR_REVIEW','scope':'No automatic consent messages; use Propozycje.'}
+                        if result.get('status')=='REJECTED':atomic(base/'proposals/candidates'/state['id']/'state.json',{**state,'status':'REJECTED','time':now()})
+                        return result
+                    stage(report,'approval_offer',offer)
         def monitor():
             return {'assessment':monitor_cycle(base)['assessment']['status']}
         stage(report,'effectiveness',monitor)

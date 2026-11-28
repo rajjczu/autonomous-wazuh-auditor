@@ -1,0 +1,15 @@
+# Adaptive investigation
+
+The adaptive worker is separate from alert delivery. It reads fresh open findings, chooses diagnostic tools with a model, records hypotheses and results, searches verified public sources, and changes its next step after a failed hypothesis. Unknown task identifiers are accepted; they no longer require a hardcoded recipe identifier.
+
+Public planning uses the existing Gemini model pool, quota ledger and circuit breakers. Only general problem domains, public CVE identifiers, symbolic references and public sources leave the machine. Private XML, raw logs, host names, addresses and credentials stay local. A different model reviews the public strategy. Local deterministic comparisons and sandbox tests verify the private patch. LocalAI is not selected until a real inference check succeeds.
+
+The current typed compiler supports exact decoder deduplication, source-proven decoder field case normalization, and MITRE replacements backed by official revoked-by relations. It does not run generated shell commands or silently install an arbitrary model-written fix. Other findings remain visible with the missing evidence or missing execution capability. Vulnerability investigations can publish independently reviewed explanations and remediation guidance; they do not patch hosts.
+
+Before offering a change, the worker must synchronize the isolated sandbox, run baseline and candidate comparisons, negative tests and regressions, and verify restoration. Test failures, missing coverage, changed production baselines or interrupted operations block execution. An interrupted lab transaction requires recovery verification. Historical samples provide partial coverage, never proof that current traffic is a false positive.
+
+The operations bot has Problems and Proposals. Only an explicit Proposals request produces executable review cards. A single authenticated Approve and execute click authorizes that exact version, production restart and rollback within the execution window. The alert bot continues to report High/Critical alerts and host vulnerabilities only. The worker never grants its own production consent.
+
+Runtime configuration: /etc/wazuh-auditor/adaptive.json; example: {"enabled":true,"steps":3,"hourly_calls":18}. The service runs after completion every three minutes, one case per cycle, up to three planning steps, 18 reserved model calls per rolling hour (including independent reviews) and three sandbox reservations per rolling day. Failed hypotheses persist. Reviewed CVE notes expire after seven days and trigger renewed research. A model conclusion never closes an operational problem without evidence.
+
+Local evidence: database/adaptive.db and reports/adaptive-agent-latest.json. The web panel exposes aggregate domains/stages, not private investigation contents. Service: wazuh-auditor-adaptive.service; timer: wazuh-auditor-adaptive.timer. Stop the timer before maintenance; stopping the timer does not interrupt a currently running lab test. Verify restoration before interrupting that service. Disabling adaptive mode restores legacy generation, so keep the flag enabled during normal operation.

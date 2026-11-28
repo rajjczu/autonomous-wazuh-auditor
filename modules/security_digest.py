@@ -25,7 +25,7 @@ def brief(base=BASE,query_alerts=True):
     from vulnerability_explanations import cards
     groups=v.get('vulnerability_cards')
     if not isinstance(groups,list):
-        groups=cards(v.get('top',[]),limit=3)
+        groups=cards(v.get('top',[]),limit=3,base=base)
         if groups:parts.append('Zakres maszyn poniżej pochodzi z listy priorytetowej; pełny inwentarz wymaga aktualnego raportu podatności.')
     parts.extend(c['text'] for c in groups[:3])
     parts.append('Ten kanał służy do informowania o zagrożeniach i podatnościach. Obsługa rozwiązań, Problemy i Propozycje: @ExampleReportBot.')

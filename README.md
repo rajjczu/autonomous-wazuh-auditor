@@ -8,8 +8,8 @@ To publiczna kopia kodu istniejącego projektu. Dane środowiska zastąpiono prz
 
 - Analizuje kondycję Wazuh, agentów, wolumen zdarzeń, telemetrię i pokrycie detekcji.
 - Prowadzi zadania, priorytety i historię w SQLite. Duży wolumen zdarzeń nie jest automatycznie uznawany za fałszywe alarmy.
-- Wysyła do modeli wyłącznie zweryfikowane publiczne materiały i stałe publiczne tematy. Prywatne XML, logi, konfiguracje i dane urządzeń pozostają lokalne.
-- Tworzy kandydaty z deterministycznych szablonów, testuje je w sandboxie i obowiązkowo odtwarza stan bazowy. Obecny konkretny szablon porządkuje 58 identycznych definicji Sysmon; nie jest uniwersalnym generatorem napraw.
+- Wysyła do modeli wyłącznie zweryfikowane publiczne materiały, ogólne klasy problemów i symboliczne wyniki narzędzi. Prywatne XML, logi, konfiguracje i dane urządzeń pozostają lokalne.
+- Dobiera sprawdzenia i publiczne wyszukiwania na podstawie wyników, pamięta nieudane hipotezy i przyjmuje nowe identyfikatory zadań. Lokalny kompilator obsługuje usuwanie identycznych kopii dekoderów, źródłowo potwierdzone ujednolicenie nazw pól i oficjalne zamiany wycofanych technik MITRE. Każda zmiana wymaga rzeczywistych testów w sandboxie i potwierdzonego odtworzenia. Inne problemy kończą się wskazaniem brakujących dowodów lub zdolności wykonawczej.
 - Rozdziela widoki **Problemy** i **Propozycje**. Pierwszy pokazuje wszystkie ustalenia; drugi wyłącznie gotowe, przetestowane zmiany. Jeden przycisk **Zatwierdź i wykonaj** uruchamia kolejkę wykonawczą; nie ma drugiej zgody.
 - Sprawdza hashe, aktualność testów, stan usług i zasoby; wykonuje backup, walidację, restart managera, kontrolę detekcji i rollback przy błędzie.
 - Udostępnia stronę podglądu w LAN, polecenia Telegram, raporty o 08:00 i 20:00 Europe/Warsaw oraz zagregowane metryki Zabbix.
@@ -19,7 +19,8 @@ To publiczna kopia kodu istniejącego projektu. Dane środowiska zastąpiono prz
 ```mermaid
 flowchart LR
   A[Raporty i lokalne dowody] --> B[Zadania i analiza]
-  B --> C[Kandydat z szablonu]
+  B --> C[Sprawdzenia i kandydat z typowanej operacji]
+  C --> B
   B --> P[Publiczny research AI]
   C --> D[Sandbox: testy i rollback]
   D --> E[Gotowa propozycja]
@@ -36,6 +37,8 @@ Bot obsługi rozwiązań ma układ **Problemy → Propozycje → Zatwierdź i wy
 [Instrukcja aktualnego przepływu](docs/OPERATOR_FLOW_2_7.md). Starsze opisy dwóch etapów zgody dokumentują poprzednią wersję; nie są bieżącym sposobem obsługi.
 
 ## Dokumentacja
+
+[Adaptacyjny agent: działanie, limity i konfiguracja](docs/ADAPTIVE_AGENT.md).
 
 [Opisy CVE, maszyny i zalecenia w kanale informacyjnym](docs/VULNERABILITY_NOTICES.md).
 

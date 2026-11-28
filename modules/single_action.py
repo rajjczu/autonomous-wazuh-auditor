@@ -52,7 +52,10 @@ def ready(base=BASE,reasons=None):
             state=read_json(folder/'state.json')
             if state.get('status')!='TESTED_PENDING_HUMAN_REVIEW':continue
             _,manifest,report=approvals.checked_candidate(base,folder.name)
-            # This execution engine currently supports tested XML rules/decoder changes only.
+            if manifest.get('template')=='remove-identical-sysmon-v1':
+                from adaptive_agent import enabled as adaptive_enabled
+                if adaptive_enabled(base):continue
+            # This execution engine supports tested XML rules/decoder changes.
             if not manifest.get('changes') or manifest.get('type') not in ('decoder','rule'):continue
             rows.append((folder.name,manifest,report))
         except (OSError,ValueError,KeyError):
@@ -69,8 +72,8 @@ def description(cid,manifest,report,expires):
     count=manifest.get('dependency_analysis',{}).get('definitions_removed','wskazane')
     paths='\n'.join('• '+c['path'] for c in manifest['changes'])
     tests=report.get('steps',{}).get('candidate_cases',{}).get('count','według raportu')
-    return ('PROPOZYCJA GOTOWA DO WYKONANIA\n\nPROBLEM\n'+(f'{count} identycznych definicji dekoderów występuje w dwóch plikach.' if decoder else 'Przetestowana zmiana reguł/dekoderów opisana w manifeście.')+
-      '\n\nWPŁYW PROBLEMU\n'+('Utrudnione utrzymanie. Nie wykazano podwójnych alertów ani zysku wydajności.' if decoder else 'Zakres wpływu ograniczony do wskazanych reguł/dekoderów; oceń wyniki testów i diff.')+
+    return ('PROPOZYCJA GOTOWA DO WYKONANIA\n\nPROBLEM\n'+(f'{count} identycznych definicji dekoderów występuje w dwóch plikach.' if decoder else str(manifest.get('problem','Przetestowana zmiana reguł/dekoderów opisana w manifeście.'))[:350])+
+      '\n\nWPŁYW PROBLEMU\n'+('Utrudnione utrzymanie. Nie wykazano podwójnych alertów ani zysku wydajności.' if decoder else str(manifest.get('expected_benefit','Zakres wpływu ograniczony do wskazanych reguł/dekoderów; oceń wyniki testów i diff.'))[:350])+
       '\n\nROZWIĄZANIE\n'+('Usunięcie wyłącznie identycznej zbędnej kopii, z zachowaniem drugiej i pozostałych dekoderów.' if decoder else str(manifest.get('reason','Zastosowanie przetestowanej wersji XML.'))[:600])+
       '\nPliki:\n'+paths+f'\n\nTESTY\nPrzypadki: {tests}; regresje i porównanie przed/po według raportu; odtworzenie sandboxa: '+('potwierdzone.' if report.get('rollback_verified') else 'NIEPOTWIERDZONE.')+
       '\n\nWPŁYW ZMIANY I RYZYKO\nKopia plików, zastosowanie dokładnie tej wersji, restart Wazuh Manager (krótka przerwa przetwarzania), kontrola działania. Przy błędzie automatyczne przywrócenie plików i restart. Próbki nie obejmują wszystkich przyszłych zdarzeń.'+
@@ -142,6 +145,5 @@ def review(base=BASE,configured=None,send=approvals.telegram,channel='technical'
     count=sum(r['status']=='REVIEW_SENT' for r in results)
     reason=(blocker(base) or (reasons[0] if reasons else None)) if not results else None
     response={'status':f'Wysłano gotowe propozycje: {count}. Każda ma jeden przycisk „Zatwierdź i wykonaj”.' if count else ('Gotowa propozycja ma już aktywny przycisk powyżej lub jest wykonywana.' if results else 'Obecnie nie ma zmian gotowych do bezpiecznego wykonania. Lista pozostałych ustaleń: „Problemy”. Nie wysłano przycisków zgody.'),'offered':count,'blocker':reason}
-    if reason:response['status']+='\n\n'+reason
     if reason:response['status']+='\n\n'+reason
     return response
