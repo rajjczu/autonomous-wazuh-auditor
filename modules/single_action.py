@@ -17,10 +17,19 @@ def blocker(base=BASE):
     path=base/'reports/production-workflow-preflight-latest.json'
     preflight=read_json(path,32768) if path.exists() else {}
     if base==BASE and preflight.get('readiness')!='READY':return 'Brak potwierdzonej gotowości produkcji; najpierw trzeba usunąć blokady i powtórzyć test.'
+    if base==BASE and preflight.get('readiness')=='READY':
+        try:
+            age=time.time()-dt.datetime.fromisoformat(preflight['time']).timestamp()
+            if not 0<=age<=900:return 'Kontrola gotowości straciła aktualność; czekam na nowy test.'
+        except (KeyError,ValueError,TypeError):return 'Brak ważnej daty kontroli gotowości.'
     if preflight.get('readiness')=='BLOCKED':return 'Kontrola gotowości produkcji jest zablokowana'+(' przez błędy odczytu MITRE w managerze.' if preflight.get('mitre_blocker') else '.')
     path=base/'reports/health-intelligence-latest.json'
     health=read_json(path) if path.exists() else {}
-    if health.get('checks',{}).get('mitre',{}).get('detail',{}).get('warnings',0):return 'Manager nadal zgłasza błędy odczytu MITRE; potrzebna diagnostyka i poprawny test gotowości.'
+    warning_detail=health.get('checks',{}).get('mitre',{}).get('detail',{})
+    if isinstance(warning_detail,dict) and warning_detail.get('warnings',0):
+        try:newer=dt.datetime.fromisoformat(health['time'])>=dt.datetime.fromisoformat(preflight['time'])
+        except (KeyError,ValueError,TypeError):newer=True
+        if newer:return 'Manager nadal zgłasza błędy odczytu MITRE; potrzebna diagnostyka i poprawny test gotowości.'
     with flow.connect(base) as db:
         if db.execute("SELECT 1 FROM production_requests WHERE status='RECOVERY_REQUIRED' LIMIT 1").fetchone():return 'Niedokończone wdrożenie wymaga odtworzenia/sprawdzenia.'
     return None

@@ -16,9 +16,9 @@ from zoneinfo import ZoneInfo
 PANEL='http://192.0.2.15:8788/'
 SOCKET='/run/wazuh-auditor/approval.sock'
 ZONE=ZoneInfo('Europe/Warsaw')
-COMMANDS=[('help','Pomoc i przyciski'),('problemy','Wszystkie wykryte problemy'),('propozycje','Tylko zmiany gotowe do wykonania'),('maszyna','Obciążenie i kolejki'),('podatnosci','Podatności i zalecenia'),('pdf','Pełny raport PDF'),('status','Bieżący stan'),('historia','Wyniki działań'),('decyzja','Zapisane decyzje')]
+COMMANDS=[('help','Obsługa problemów i propozycji'),('problemy','Wszystkie wykryte problemy'),('propozycje','Tylko zmiany gotowe do wykonania'),('maszyna','Obciążenie i kolejki'),('pdf','Pełny raport PDF'),('status','Bieżący stan'),('historia','Wyniki działań'),('decyzja','Zapisane decyzje')]
 LABELS={'APPROVED':'ZAAKCEPTOWANO','REJECTED':'ODRZUCONO','DEFERRED':'ODŁOŻONO','PENDING':'OCZEKUJE NA DECYZJĘ','CONSUMED':'ZGODA WYKORZYSTANA','OK':'poprawnie','PASS':'zaliczone','HOLD':'ocena wstrzymana','REVIEW':'do sprawdzenia','ERROR':'błąd','FAIL':'niezaliczone','TESTED_PENDING_HUMAN_REVIEW':'testy zaliczone; potrzebna decyzja'}
-HELP='WAZUH — PROBLEMY I GOTOWE PROPOZYCJE\n\nProblemy — co wykryto, jaki to ma wpływ i jak można to rozwiązać. Są tu także sprawy czekające na diagnozę albo testy.\n\nPropozycje — tylko konkretne zmiany, które agent przygotował i potrafi wykonać. Dostaniesz opis rozwiązania, pliki, wpływ, ryzyko i testy. Przycisk „Zatwierdź i wykonaj” zapisuje jedną zgodę i uruchamia proces wykonawczy. Nie potrzebujesz drugiej komendy ani pisania do Codex. Wynik: wykonano, cofnięto albo zatrzymano z podanym powodem.\n\nNiegotowe lub zablokowane zmiany nie dostają przycisku. Gdy lista propozycji jest pusta, sprawdź „Problemy”.\n\n/problemy — wszystkie ustalenia\n/propozycje — gotowe zmiany\n/status — co agent robi teraz\n/decyzja — zapis decyzji i wyniki wykonania\n/historia — historia pracy\n/maszyna — pełne liczby zasobów\n/podatnosci — CVE i zalecenia\n/pdf — raport PDF i pełny inwentarz, zwykle do 5 minut\n\nSprawozdanie 08:00 i 20:00: problem → wpływ → rozwiązanie. High/Critical są zgłaszane pilnie.\nTechnika i podatności: @ExampleReportBot. Alerty: @ExampleApprovalBot.\nPanel: '+PANEL
+HELP='WAZUH — PROBLEMY I GOTOWE PROPOZYCJE\n\nProblemy — co wykryto, jaki to ma wpływ i jak można to rozwiązać. Są tu także sprawy czekające na diagnozę albo testy.\n\nPropozycje — tylko konkretne zmiany, które agent przygotował i potrafi wykonać. Dostaniesz opis rozwiązania, pliki, wpływ, ryzyko i testy. Przycisk „Zatwierdź i wykonaj” zapisuje jedną zgodę i uruchamia proces wykonawczy. Nie potrzebujesz drugiej komendy ani pisania do Codex. Wynik: wykonano, cofnięto albo zatrzymano z podanym powodem.\n\nNiegotowe lub zablokowane zmiany nie dostają przycisku. Gdy lista propozycji jest pusta, sprawdź „Problemy”.\n\n/problemy — wszystkie ustalenia\n/propozycje — gotowe zmiany\n/status — co agent robi teraz\n/decyzja — zapis decyzji i wyniki wykonania\n/historia — historia pracy\n/maszyna — pełne liczby zasobów\n/podatnosci — zleć raport do kanału alarmowego\n/pdf — raport problemów technicznych PDF, zwykle do 5 minut\n\nSprawozdanie 08:00 i 20:00: problem → wpływ → rozwiązanie. High/Critical są zgłaszane pilnie.\nTen bot: obsługa rozwiązań, Problemy i Propozycje. Kanał informacyjny — High/Critical i podatności: @ExampleApprovalBot.\nPanel: '+PANEL
 
 class APIError(RuntimeError):
     pass
@@ -135,6 +135,7 @@ class Bot:
     def authorized(self,actor,chat):return type(actor)is int and actor==self.allowed and chat.get('id')==self.allowed and chat.get('type','private')=='private'
     def handle(self,update):
         if not isinstance(update,dict):return {'status':'IGNORED_INVALID'}
+        if self.channel=='alerts':return {'status':'INFORMATION_CHANNEL_ONLY'}
         callback=update.get('callback_query')
         if isinstance(callback,dict):
             message=callback.get('message',{})
@@ -193,7 +194,8 @@ class Bot:
         elif command=='/decyzja':
             try:reply=format_decisions(self.rpc({'query':'decisions'}))
             except (OSError,ValueError):reply='Nie udało się teraz odczytać bazy decyzji. Spróbuj ponownie lub otwórz '+PANEL
-        elif command in ('/maszyna','/podatnosci','/pdf','/odnow'):
+        elif command=='/podatnosci':reply='Informacje o podatnościach i alerty bezpieczeństwa otrzymujesz u @ExampleApprovalBot. Tutaj są Problemy, gotowe Propozycje i wykonywanie rozwiązań.'
+        elif command in ('/maszyna','/pdf'):
             query={'/maszyna':'machine_summary','/podatnosci':'vulnerability_summary','/pdf':'request_pdf','/odnow':'renew_proposal'}[command]
             try:
                 result=self.rpc({'query':query});reply=result.get('text',result.get('status','Brak potwierdzenia.'))
@@ -252,7 +254,7 @@ def run(token,allowed_id,state_dir,channel='technical'):
             if state.is_symlink() or state.stat().st_size>16384:raise ValueError('INVALID_OFFSET_FILE')
             offset=json.loads(state.read_text()).get('offset',0)
             if type(offset)is not int or offset<0:raise ValueError('INVALID_OFFSET')
-        writer=OffsetWriter(state);bot=Bot(token,allowed_id,channel=channel);bot.api.call('setMyCommands',{'commands':[{'command':k,'description':v} for k,v in COMMANDS]});log('auditor_poller_started')
+        writer=OffsetWriter(state);bot=Bot(token,allowed_id,channel=channel);bot.api.call('setMyCommands',{'commands':[] if channel=='alerts' else [{'command':k,'description':v} for k,v in COMMANDS]});log('auditor_poller_started')
         while True:
             try:
                 updates=bot.api.call('getUpdates',{'offset':offset,'timeout':25,'limit':20,'allowed_updates':['message','callback_query']})

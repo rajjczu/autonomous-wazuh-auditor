@@ -75,10 +75,11 @@ def handle(connection,uid,configured):
         from monitor_runner import private_summary,report
         data=private_summary()
         if request['query']=='machine_summary':return {'text':data['machine']}
-        v=report('vulnerabilities-latest')
-        lines=[data['vulnerabilities']]
-        for row in v.get('top',[])[:4]:lines.append(f"{row['cve']} | {row['severity']} | host {row['agent'] or row['agent_id']} | {row['package']} {row['version']}\n{row['recommendation']}")
-        lines.append('Pełne opisy i inwentarz: /pdf.');return {'text':'\n\n'.join(lines)}
+        import monitor_store,time
+        with monitor_store.connect() as db:
+            previous=monitor_store.get(db,'vulnerability_pdf_request',0)
+            if time.time()-previous>60:monitor_store.put(db,'vulnerability_pdf_request',time.time())
+        return {'text':'Zlecono raport podatności i pełny inwentarz. Trafią do @ExampleApprovalBot — kanału informowania o zagrożeniach i podatnościach. Ten bot służy do obsługi rozwiązań.'}
     if request.get('query')=='monitor':
         from monitor_runner import private_summary
         return private_summary()

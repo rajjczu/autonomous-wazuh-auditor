@@ -1,9 +1,11 @@
-# Przebudowa audytora — wersja 2.6
+# Moduły monitorowania
+
+Aktualny przepływ operatora: [OPERATOR_FLOW_2_7.md](OPERATOR_FLOW_2_7.md).
 
 ## Codzienne korzystanie
 
-- Bot techniczny: raporty, zasoby, kolejki, powielone dekodery, podatności oraz decyzje. Polecenia: `/help`, `/maszyna`, `/podatnosci`, `/pdf`, `/status`, `/zadania`, `/historia`, `/propozycje`, `/decyzja`, `/odnow`, `/produkcja`.
-- Bot alertów: wyłącznie powiadomienia o poziomach High (12–14) i Critical (15+). Serie zdarzeń są grupowane z zachowaniem liczby i podziału host/reguła. Sam poziom nie dowodzi włamania.
+- Bot obsługi: zasoby, kolejki, duplikaty, Problemy i gotowe Propozycje, zgody i wyniki.
+- Bot informacyjny: wyłącznie alerty High (12–14), Critical (15+) i podatności hostów. Serie zachowują liczby i podział host/reguła.
 - Sprawozdanie zbiorcze: codziennie 08:00 i 20:00, Europe/Warsaw.
 - Panel LAN: dane agregowane, zasoby i historia. Szczegóły podatności oraz dokumenty nie są udostępniane przez publiczne endpointy HTTP; są przekazywane do skonfigurowanej rozmowy Telegram.
 
@@ -15,7 +17,7 @@
 | Podatności i karty FP | Co godzinę | Pełny inwentarz Wazuh, zmiany, opisy i zalecenia |
 | ATT&CK Enterprise/Mobile/ICS i CISA KEV | Co 24 h | Walidacja, atomowa wymiana danych audytora, zachowanie poprzedniej wersji |
 | Sigma i SOCFortress | Istniejący harmonogram dobowy | Publiczna baza badawcza; brak automatycznego wdrażania reguł |
-| Dokumenty | Co 5 min | PDF przy nowym ustaleniu lub `/pdf`; bez ponownej wysyłki niezmienionej sprawy |
+| Dokumenty | Co 5 min | Oddzielne PDF na świadome żądanie; bez automatycznej ponownej wysyłki |
 
 Zadania są oddzielnymi usługami systemd. Wolny odczyt podatności nie blokuje pętli alertów. Błędy źródeł są zapisane w `monitor-*-latest.json`; stare dane zachowują datę pomiaru. Brak nowych alertów nie oznacza braku zagrożeń.
 
@@ -36,7 +38,7 @@ To pomiary punktowe; prędkości i średnie dotyczą podanego czasu próbki. Zaj
 
 Tożsamość powiadomienia wynika z treści zmiany, nie z daty raportu albo nowych próbek. Ta sama sprawa nie otrzymuje kolejnego zaproszenia co 4 godziny. Historia wcześniejszej akceptacji pozostaje zapisana, lecz wygasła akceptacja nie upoważnia do późniejszego wdrożenia.
 
-`/odnow` jest świadomym ponowieniem aktualnej propozycji; wymaga ważnych testów. Po akceptacji `/produkcja` przygotowuje osobny przycisk wykonawczy związany z wersją i oknem. Kontrole MITRE, testów, hashy i zasobów nadal mogą zatrzymać wykonanie. **Akceptacja, zablokowane wykonanie i udane wdrożenie są różnymi stanami.**
+„Propozycje” pokazują tylko gotowe, przetestowane zmiany. „Zatwierdź i wykonaj” zapisuje jedną zgodę i uruchamia worker. Kontrole testów, hashy, MITRE i zasobów mogą zatrzymać wykonanie. Akceptacja i udane wdrożenie są odrębnymi stanami; wynik jest raportowany.
 
 PDF podaje nazwy dekoderów, pliki, indeksy bloków, parent, pola, SHA-256, zakres i ryzyka oraz historię zgód. Identyczne definicje nie dowodzą duplikacji alertów ani zysku wydajności.
 

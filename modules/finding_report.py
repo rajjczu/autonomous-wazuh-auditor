@@ -48,7 +48,7 @@ def sections(base=BASE):
         sections.append(('Zgody — zapisane decyzje','\n'.join(f'Wersja {cid}; stan {status}; zapis {decision}; ważność do {expires}; '+('termin minął' if expires<time.time() else 'termin nie minął') for cid,status,decision,expires in decisions)+'\nWygasła akceptacja jest historią decyzji; nie upoważnia teraz do wdrożenia.'))
     except sqlite3.Error:sections.append(('Zgody','Nie udało się odczytać bazy decyzji.'))
     pre=read(base,'production-workflow-preflight-latest')
-    sections.append(('Wykonanie na produkcji',f"Ostatnia kontrola: {pre.get('time')}; gotowość: {pre.get('readiness','UNKNOWN')}; blokada MITRE: {pre.get('mitre_blocker')}. Baza plikowa MITRE istnieje, lecz to nie dowodzi poprawnego mapowania w działającym managerze. Kontrola nie jest omijana. /decyzja pokazuje zlecenia; /odnow zatwierdza wysłanie aktualnej propozycji po testach; /produkcja przygotowuje osobną zgodę wykonawczą."))
+    sections.append(('Wykonanie na produkcji',f"Ostatnia kontrola: {pre.get('time')}; gotowość: {pre.get('readiness','UNKNOWN')}; blokada MITRE: {pre.get('mitre_blocker')}. Baza plikowa MITRE istnieje, lecz to nie dowodzi poprawnego mapowania w działającym managerze. Kontrola nie jest omijana. /decyzja pokazuje zlecenia. W bocie obsługi „Propozycje” pokazują wyłącznie gotowe zmiany. Jeden przycisk „Zatwierdź i wykonaj” zapisuje zgodę i uruchamia kolejkę wykonawczą; kolejna komenda nie jest potrzebna."))
     sections.append(('Analiza powtarzalnych alertów',f"Analiza: {noise.get('time')}; źródło: {noise.get('source_time')}. Kandydaci: {len(noise.get('cards',[]))}. Duża liczba nie dowodzi FP. Nie zmieniono reguł produkcyjnych."))
     for c in noise.get('cards',[]):
         sections.append(('Karta przeglądu FP — reguła '+c['rule_id'],f"Liczba: {c['count']}/{c['window_hours']}h; poziomy: {c['levels']}; hosty: {c['hosts']}; status: {c['status']}.\nPlik i reguła: {c['rule']}\nPotomkowie: {c['descendants']}; high/critical: {c['high_descendants']}.\nPropozycja: {c['proposed_action']}\nZakres wyjątku: "+'; '.join(c['required_scope'])+'\nTesty FP: '+'; '.join(c['positive_tests'])+'\nTesty zachowania detekcji: '+'; '.join(c['negative_tests'])+'\nBrakujące dowody: '+'; '.join(c['missing_evidence'])+'\nXML: '+c['xml_status']))
@@ -81,21 +81,30 @@ def render(path,items):
     SimpleDocTemplate(str(path),pagesize=A4,leftMargin=38,rightMargin=38,topMargin=35,bottomMargin=42,title='Wazuh Auditor — raport techniczny',author='Wazuh Auditor').build(story,onFirstPage=footer,onLaterPages=footer)
     os.chmod(path,0o600)
 
-def build(base=BASE):
-    items=sections(base);folder=base/'reports';folder.mkdir(parents=True,exist_ok=True,mode=0o700)
-    temporary=folder/('.technical-'+secrets.token_hex(8)+'.pdf')
-    try:render(temporary,items);os.replace(temporary,folder/'technical-latest.pdf')
+def build(base=BASE,kind='technical'):
+    if kind not in ('technical','vulnerabilities'):raise ValueError('REPORT_KIND')
+    all_items=sections(base)
+    vuln_items=[row for row in all_items if row[0].startswith(('Podatności','CVE-'))]
+    items=([('Wazuh — podatności hostów','Raport informacyjny. Przypisanie przez skaner nie dowodzi wykorzystania luki.')]+vuln_items) if kind=='vulnerabilities' else [row for row in all_items if row not in vuln_items]
+    name='vulnerability-latest.pdf' if kind=='vulnerabilities' else 'technical-latest.pdf'
+    folder=base/'reports';folder.mkdir(parents=True,exist_ok=True,mode=0o700)
+    temporary=folder/('.report-'+secrets.token_hex(8)+'.pdf')
+    try:render(temporary,items);os.replace(temporary,folder/name)
     finally:temporary.unlink(missing_ok=True)
-    meta={'time':now(),'status':'READY','file':'technical-latest.pdf','sha256':sha((folder/'technical-latest.pdf').read_bytes()),'sections':len(items)}
-    atomic(folder/'technical-report-latest.json',meta);return meta
+    meta={'time':now(),'status':'READY','file':name,'sha256':sha((folder/name).read_bytes()),'sections':len(items)}
+    atomic(folder/('vulnerability-report-latest.json' if kind=='vulnerabilities' else 'technical-report-latest.json'),meta);return meta
 
 def send_document(name,base=BASE):
-    if name not in ('technical-latest.pdf','vulnerability-inventory-latest.json.gz'):raise ValueError('DOCUMENT_NOT_ALLOWED')
+    if name not in ('technical-latest.pdf','vulnerability-latest.pdf','vulnerability-inventory-latest.json.gz'):raise ValueError('DOCUMENT_NOT_ALLOWED')
     path=base/'reports'/name
     if path.is_symlink() or path.resolve().parent!=(base/'reports').resolve():raise ValueError('UNSAFE_DOCUMENT')
     raw=path.read_bytes()
     if not 1<=len(raw)<=45*1024*1024:raise ValueError('DOCUMENT_SIZE')
-    cfg=read_json('/etc/wazuh-auditor/telegram.json',16384);boundary='Auditor'+secrets.token_hex(16)
+    cfg=read_json('/etc/wazuh-auditor/telegram.json',16384)
+    if name!='technical-latest.pdf':
+        from approval_engine import security_token,policy
+        cfg={'bot_token':security_token(),'chat_id':policy()['chat_id']}
+    boundary='Auditor'+secrets.token_hex(16)
     parts=[f'--{boundary}\r\nContent-Disposition: form-data; name="chat_id"\r\n\r\n{cfg["chat_id"]}\r\n'.encode(),
            f'--{boundary}\r\nContent-Disposition: form-data; name="document"; filename="{name}"\r\nContent-Type: application/octet-stream\r\n\r\n'.encode(),raw,f'\r\n--{boundary}--\r\n'.encode()]
     req=urllib.request.Request('https://api.telegram.org/bot'+cfg['bot_token']+'/sendDocument',data=b''.join(parts),headers={'Content-Type':'multipart/form-data; boundary='+boundary},method='POST')

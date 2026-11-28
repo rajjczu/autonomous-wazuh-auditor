@@ -1,24 +1,13 @@
 # Architektura
 
-```mermaid
-flowchart LR
-  A[Lokalne alerty i raporty] --> B[Decision Engine i tasks.db]
-  B --> C[Diagnostyka lokalna]
-  C --> D[Stałe publiczne tematy researchu]
-  D --> E[Gemini oraz inny model reviewer]
-  C --> F[Deterministyczny szablon kandydata]
-  G[Prywatne historyczne full_log] --> F
-  F --> H[Sandbox: baza, kandydat, regresja]
-  H --> I[Obowiązkowy rollback i SHA-256]
-  I --> J[Propozycja i decyzja człowieka]
-  J --> K[Osobno autoryzowane wdrożenie]
-  K --> L[Wielosygnałowy monitor skuteczności]
-```
+Odczyty lokalnego Wazuh i Indexera zasilają analizy kondycji, telemetrię, podatności i zadania w SQLite. Dane środowiska i logi pozostają lokalne. Publiczny research modeli jest oddzielony od prywatnych dowodów; odpowiedź modelu nie staje się kodem ani XML.
 
-Istniejące moduły analityczne i timery zachowano. Orchestrator wykonuje kolejno decision_engine, task_manager, task_executor i pipeline. Odrębne timery obsługują health, alerty, szum, środowisko, luki, upstream, AI i niezależną recenzję. Wszystkie żądania generatywne korzystają ze wspólnego ai.lock i ai.db.
+`monitor_runner` uruchamia niezależne kontrole zasobów/alertów, inwentarza, źródeł i dokumentów. `telegram_reports` wysyła dwa różne sprawozdania: `operator_flow` do bota obsługi, `security_digest` do bota alarmowego. Typ dokumentu określa jego stałe miejsce dostarczenia.
 
-raw_evidence_collector czyta ograniczony ogon archiwum, zapisuje próbki poza raportami, a logtest_parser porównuje każdy rozpoznany klucz z faz 1–3. candidate_factory nie interpretuje odpowiedzi AI jako XML. candidate_test_engine używa istniejących detection_lab runnerów i wspólnego lab-controller.lock.
+Bot obsługi wywołuje gateway UNIX sprawdzający SO_PEERCRED. `single_action` przygotowuje tylko sprawdzone, gotowe zmiany. Callback `wr:` wiąże jedną zgodę z użytkownikiem, czatem, wiadomością, wersją, raportem i oknem czasowym. `production_workflow` przekazuje zlecenie uprzywilejowanemu workerowi. Zapis zgody i stan kolejki są trwałe przed uruchomieniem. Dawne interfejsy zgód pozostają częściowo dla zgodności wewnętrznej; nie są bieżącym sposobem obsługi Telegram.
 
-Produkcja ma dziennik `database/candidate-transactions/`. Sandbox posiada odrębny trwały dziennik i backupy w `/opt/wazuh-lab/auditor-transactions/`. Krótkie zdalne operacje chroni osobna blokada. Watchdog systemd działa niezależnie od procesu SSH i przywraca niezakończone operacje po wygaśnięciu dzierżawy. Synchronizacja ma osobne fazy PREPARING, PREPARED, APPLYING, SYNCED_UNCOMMITTED, COMMITTED. Brak commit oznacza potrzebę rollbacku.
+Worker ponownie sprawdza hashe, testy, usługi i zasoby; tworzy kopię, zapisuje dziennik przed zmianą, waliduje, restartuje managera i testuje detekcje. Błąd powoduje rollback; przerwanie o nieznanym wyniku blokuje kolejne próby. Sandbox ma osobny dziennik, blokady, dzierżawę i niezależny watchdog.
 
-approval_engine wiąże decyzję z hashem manifestu i raportu, użytkownikiem, czatem, wiadomością oraz nonce. Gateway UNIX sprawdza SO_PEERCRED. Istniejący bot przekazuje tylko callbacki wa:, a nie uruchamia drugiego pollingu. Stan wdrożenia poprawki bota jest jawny w PROJECT_STATUS.md.
+`readiness_probe` wykonuje kontrolę konfiguracji, usług, siedmiu detekcji, ostrzeżeń MITRE i zasobów bez wdrożenia i restartu. Wynik nie zastępuje kontroli wykonywanych bezpośrednio przed zmianą.
+
+Panel udostępnia wyłącznie stałe endpointy GET/HEAD z agregatami. Nie służy do publikacji w Internecie. Szczegółowe raporty hostów nie są publicznymi plikami HTTP.

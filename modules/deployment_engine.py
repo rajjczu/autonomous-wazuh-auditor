@@ -32,7 +32,11 @@ def validate_release(release,cid,mh,current=None):
 def validate_config(root=WAZUH):
     p=subprocess.run([str(root/'bin/wazuh-analysisd'),'-t'],text=True,capture_output=True,timeout=180)
     import re
-    if p.returncode or re.search(r'\b(?:WARNING|ERROR|CRITICAL|FATAL)(?:\s*\(\d+\))?:',p.stdout+p.stderr,re.I):raise RuntimeError('CONFIGURATION_INVALID_OR_WARNING')
+    diagnostics=[{'severity':m.group(1).upper(),'code':m.group(2)} for m in re.finditer(r'\b(WARNING|ERROR|CRITICAL|FATAL)(?:\s*\((\d+)\))?:',p.stdout+p.stderr,re.I)]
+    if p.returncode or diagnostics:
+        error=RuntimeError('CONFIGURATION_INVALID_OR_WARNING')
+        error.validation={'returncode':p.returncode,'diagnostics':diagnostics[:30]}
+        raise error
 
 def manager_health():
     for name in ('wazuh-manager','wazuh-indexer','wazuh-dashboard','filebeat'):

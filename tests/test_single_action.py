@@ -90,7 +90,7 @@ class SingleActionTests(unittest.TestCase):
 class OperatorButtonsTests(unittest.TestCase):
  def test_buttons_route_to_distinct_views_in_each_channel(self):
   import auditor_bot
-  for channel in ('technical','alerts'):
+  for channel in ('technical',):
    requests=[]
    class API:
     def call(self,method,payload):return {'message_id':1,'chat':{'id':123}}
@@ -102,8 +102,47 @@ class OperatorButtonsTests(unittest.TestCase):
  def test_problems_do_not_offer_or_approve_changes(self):
   with tempfile.TemporaryDirectory() as folder:
    base=pathlib.Path(folder);(base/'reports').mkdir()
-   common.atomic(base/'reports/vulnerabilities-latest.json',{'total_package_findings':2,'distinct_cves':1,'severity':{'High':2}})
+   common.atomic(base/'reports/decoder-intelligence-latest.json',{'duplicates':[{'sha256':'fixture'}]})
    text=operator_flow.details(base)
    self.assertIn('PROBLEM:',text);self.assertIn('WPŁYW:',text);self.assertIn('PROPOZYCJA ROZWIĄZANIA:',text)
    self.assertFalse((base/'database/approvals.db').exists())
 if __name__=='__main__':unittest.main()
+
+
+class ChannelSeparationTests(unittest.TestCase):
+ def test_alert_receiver_never_opens_problem_or_proposal_views(self):
+  import auditor_bot
+  requests=[]
+  class API:
+   def call(self,*a):raise AssertionError('Information channel has no interactive replies')
+  bot=auditor_bot.Bot('FIXTURE',123,API(),rpc=lambda r:requests.append(r),channel='alerts')
+  for text in ('/help','Problemy','Propozycje','/podatnosci'):
+   result=bot.handle({'message':{'from':{'id':123},'chat':{'id':123,'type':'private'},'text':text}})
+   self.assertEqual(result['status'],'INFORMATION_CHANNEL_ONLY')
+  self.assertFalse(requests)
+ def test_alert_digest_has_vulnerabilities_and_no_operations(self):
+  import security_digest
+  with tempfile.TemporaryDirectory() as folder:
+   base=pathlib.Path(folder);(base/'reports').mkdir()
+   common.atomic(base/'reports/vulnerabilities-latest.json',{'total_package_findings':5,'distinct_cves':2,'severity':{'High':5},'time':'fixture'})
+   text='\n'.join(security_digest.brief(base,query_alerts=False))
+   self.assertIn('PODATNOŚCI',text);self.assertNotIn('Powielone dekodery',text);self.assertNotIn('Zatwierdź',text);self.assertNotIn('Propozycje —',text)
+ def test_operations_brief_has_no_vulnerability_alert_digest(self):
+  with tempfile.TemporaryDirectory() as folder:
+   base=pathlib.Path(folder);(base/'reports').mkdir()
+   common.atomic(base/'reports/vulnerabilities-latest.json',{'total_package_findings':5,'distinct_cves':2,'severity':{'High':5}})
+   self.assertNotIn('Podatności przypisane hostom',operator_flow.details(base))
+
+class ScheduledBriefTests(unittest.TestCase):
+ def test_one_brief_per_channel_without_buttons_or_auto_proposals(self):
+  import telegram_reports as reports
+  import auditor_status
+  with tempfile.TemporaryDirectory() as folder:
+   base=pathlib.Path(folder);(base/'reports').mkdir();calls=[];alerts=[]
+   view=auditor_status.build_status(base)
+   with patch.object(reports,'build_status',return_value=view),patch('security_digest.brief',return_value=['ALERTY I PODATNOŚCI']):
+    result=reports.run('daily',base,lambda text:calls.append(text) or len(calls),lambda text:alerts.append(text) or len(alerts))
+    again=reports.run('daily',base,lambda text:calls.append(text) or len(calls),lambda text:alerts.append(text) or len(alerts))
+   self.assertEqual(result['status'],'SENT');self.assertEqual(result['alert_channel_status'],'SENT');self.assertEqual(again['status'],'ALREADY_SENT_OR_RESERVED')
+   self.assertEqual(len(calls),1);self.assertEqual(len(alerts),1)
+   with flow.connect(base) as db:self.assertEqual(db.execute('SELECT COUNT(*) FROM production_requests').fetchone()[0],0)

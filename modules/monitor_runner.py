@@ -46,6 +46,15 @@ def documents(base=BASE):
     with store.connect(base) as db:
         key=store.key('finding-document-v1',identity);request=store.get(db,'pdf_request',0);handled=store.get(db,'pdf_handled',0)
         scheduled=request>handled
+        vuln_request=store.get(db,'vulnerability_pdf_request',0);vuln_handled=store.get(db,'vulnerability_pdf_handled',0)
+        if vuln_request>vuln_handled:
+            build(base,kind='vulnerabilities')
+            def deliver_vulnerabilities():
+                send_document('vulnerability-latest.pdf',base)
+                send_document('vulnerability-inventory-latest.json.gz',base)
+            delivery=store.notice(db,'vulnerability-pdf-request:'+str(vuln_request),'VULNERABILITY_REPORT',deliver_vulnerabilities)
+            store.put(db,'vulnerability_pdf_handled',vuln_request)
+            if not scheduled:return {'status':delivery,'destination':'alerts'}
         known=db.execute('SELECT 1 FROM notices WHERE key=?',(key,)).fetchone()
         if not scheduled:return {'status':'ON_DEMAND_ONLY'}
         if not decoder and not scheduled:return {'status':'WAITING_FOR_INVENTORY'}
@@ -54,7 +63,6 @@ def documents(base=BASE):
         def deliver():
             send(f"WAZUH — RAPORT TECHNICZNY\nGrupy powielonych dekoderów: {len(decoder.get('duplicates',[]))}. Karty przeglądu FP: {len(cards.get('cards',[]))}.\nZałącznik opisuje pliki, definicje, stan zgód, blokady, zasoby oraz podatności. Nie wykonano zmian reguł.\nSHA-256 PDF: {meta['sha256']}")
             send_document('technical-latest.pdf',base)
-            if (base/'reports/vulnerability-inventory-latest.json.gz').exists():send_document('vulnerability-inventory-latest.json.gz',base)
         status=store.notice(db,key,'REPORT_DOCUMENT',deliver)
         if scheduled:store.put(db,'pdf_handled',request)
         return {**meta,'status':status}

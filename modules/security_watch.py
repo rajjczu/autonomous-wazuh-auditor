@@ -88,7 +88,7 @@ def alerts(base=BASE,client=None,epoch=None):
                 for key in keys:db.execute('INSERT OR IGNORE INTO notices VALUES(?,?,?,?)',(key,epoch,'SENDING','SECURITY_ALERT'))
             counts=collections.Counter((r['agent'] or r['agent_id'],r['rule_id'],r['level'],r['description']) for r in group)
             details='\n'.join(f"• {host}: reguła {rid}, poziom {level}, {count} zdarzeń — {description[:140]}" for (host,rid,level,description),count in counts.most_common(10))
-            text=('WAZUH — '+('KRYTYCZNE' if severity=='CRITICAL' else 'WYSOKIE')+f" ALERTY\nNowe zdarzenia: {len(group)}; grupy host/reguła: {len(counts)}.\n"+details+"\nWPŁYW: możliwe naruszenie bezpieczeństwa; poziom nie potwierdza włamania.\nPROPOZYCJA ROZWIĄZANIA: sprawdź pełne zdarzenia w Dashboardzie, kontekst procesu, konto i połączenia. Poziom nie potwierdza włamania. Nie wykonano automatycznej izolacji hosta.\nTo bot alertów. Sprawy techniczne, podatności i /help: @ExampleReportBot.")
+            text=('WAZUH — '+('KRYTYCZNE' if severity=='CRITICAL' else 'WYSOKIE')+f" ALERTY\nNowe zdarzenia: {len(group)}; grupy host/reguła: {len(counts)}.\n"+details+"\nWPŁYW: możliwe naruszenie bezpieczeństwa; poziom nie potwierdza włamania.\nPROPOZYCJA ROZWIĄZANIA: sprawdź pełne zdarzenia w Dashboardzie, kontekst procesu, konto i połączenia. Poziom nie potwierdza włamania. Nie wykonano automatycznej izolacji hosta.\nTo kanał alarmów i podatności. Obsługa rozwiązań problemów: @ExampleReportBot.")
             request=urllib.request.Request('https://api.telegram.org/bot'+token+'/sendMessage',data=json.dumps({'chat_id':chat,'text':text[:3900],'disable_web_page_preview':True}).encode(),headers={'Content-Type':'application/json'})
             try:
                 with urllib.request.build_opener(NoRedirect()).open(request,timeout=20) as response:result=json.load(response)
@@ -150,6 +150,12 @@ def vulnerabilities(base=BASE,client=None):
         atomic(base/'reports/vulnerabilities-latest.json',report)
         store.put(db,'vulnerability_keys',sorted(keys))
         store.put(db,'vulnerability_pending_notice',{'new':len(new),'resolved':len(resolved),'high_critical_new':report['high_critical_new']})
+        urgent=[unique[k] for k in new if unique[k]['severity'].lower() in ('high','critical')]
+        if urgent:
+            from telegram_channels import send_alerts
+            text=f"WAZUH — NOWE PODATNOŚCI HIGH/CRITICAL\nNowe wpisy pakietów: {len(urgent)}; wszystkie nowe: {len(new)}.\n"+'\n'.join(f"• {r['agent'] or r['agent_id']}: {r['cve']}, {r['severity']}, {r['package']} {r['version']}" for r in urgent[:8])+"\nWpływ zależy od ekspozycji i użycia podatnego komponentu. Sprawdź biuletyn dostawcy i zaplanuj poprawkę; skaner nie potwierdza wykorzystania luki."
+            store.notice(db,store.key('urgent-vulnerabilities',sorted(r['key'] for r in urgent)),'VULNERABILITY_ALERT',lambda:send_alerts(text))
+
         return report
 
 if __name__=='__main__':

@@ -27,19 +27,9 @@ def problems(base=BASE,channel='technical'):
         if m.get('active_incidents'):add('Przeciążenie zasobów',f"Aktywne: {', '.join(m['active_incidents'])}. CPU {m.get('cpu_percent')}%, iowait {m.get('iowait_percent')}%.",'Opóźnienia analizy i wzrost kolejek.','Sprawdzić /maszyna: procesy, opóźnienie i kolejkę dysku; ograniczyć wskazane zadania po ustaleniu przyczyny.')
         r=report(base,'reference-updates-latest')
         if r and r.get('status')!='OK':add('Niepełne aktualizacje odniesień','Część źródeł nie została pobrana albo nie przeszła walidacji.','Audytor używa ostatnich poprawnych danych, które mogą być nieaktualne.','Sprawdzić dostępność oficjalnego źródła i błąd walidacji; zachować ostatnią poprawną wersję.')
-        v=report(base,'vulnerabilities-latest');severity=v.get('severity',{})
-        if v.get('total_package_findings'):
-            add('Podatności przypisane hostom',f"{v['total_package_findings']} wpisów pakietów, {v.get('distinct_cves')} różnych CVE; Critical {severity.get('Critical',0)}, High {severity.get('High',0)}.",'Ryzyko zależy od konkretnej luki, uruchomionej usługi i ekspozycji; wpis nie dowodzi wykorzystania.','Przejrzeć /podatnosci lub /pdf: najpierw CISA KEV i krytyczne, następnie biuletyn dostawcy, dostępna poprawka i plan aktualizacji hosta. Instalowanie poprawek na hostach nie ma jeszcze automatycznego wykonawcy.')
-    else:
-        alert=report(base,'security-alerts-latest')
-        # A list of recent observations, not a claim that the incident is still active.
-        latest=alert.get('latest',[])
-        if latest:
-            add('Ostatnio wykryte High/Critical',f"W ostatnim odczycie: {alert.get('count',0)} zdarzeń; nowych {alert.get('new_events',0)}. Pomiar {alert.get('time')}.",'Wymagają analizy kontekstu hosta; sam poziom nie potwierdza incydentu.','Sprawdzić zdarzenia w Wazuh Dashboard i potwierdzić lub odrzucić incydent. Audytor nie izoluje hostów samodzielnie.')
-        if alert.get('lag_seconds',0)>180:add('Opóźniony odczyt alertów',f"Opóźnienie {alert['lag_seconds']} s.",'Powiadomienia mogą przychodzić później.','Sprawdzić Indexer i pracę modułu; zachować kursor i nadrobić zaległości.')
-        noise=report(base,'noise-review-cards-latest')
-        for c in noise.get('cards',[])[:8]:
-            add('Powtarzalne alerty reguły '+c['rule_id'],f"{c['count']} zdarzeń/{c['window_hours']}h; poziomy {c['levels']}.",'Duży szum może utrudniać zauważenie istotnych zdarzeń. Nie potwierdzono FP.','Potwierdzić nieszkodliwy charakter, zakres pól i testy ujemne. '+('Potomne detekcje High/Critical blokują tłumienie.' if c.get('high_descendants') else 'Dopiero po testach można przedstawić wąski wyjątek jako gotową propozycję.'))
+    noise=report(base,'noise-review-cards-latest')
+    for c in noise.get('cards',[])[:8]:
+        add('Powtarzalne alerty reguły '+c['rule_id'],f"{c['count']} zdarzeń/{c['window_hours']}h; poziomy {c['levels']}.",'Duży szum może utrudniać zauważenie istotnych zdarzeń. Nie potwierdzono FP.','Potwierdzić nieszkodliwy charakter, zakres pól i testy ujemne. '+('Potomne detekcje High/Critical blokują tłumienie.' if c.get('high_descendants') else 'Dopiero po testach można przedstawić wąski wyjątek jako gotową propozycję.'))
     return rows
 
 def format_problem(row):

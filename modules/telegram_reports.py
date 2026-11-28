@@ -65,7 +65,7 @@ def emit(kind,status,parts,base=BASE,sender=send):
     receipt.update(status='SENT',finished=now());atomic(base/'reports/telegram-report-latest.json',receipt)
     return receipt
 
-def run(mode='check',base=BASE,sender=send):
+def run(mode='check',base=BASE,sender=send,alert_sender=None):
     with locked(base/'database/telegram-report.lock'):
         state_path=base/'database/telegram-report-state.json';state=read_json(state_path) if state_path.exists() else {'events':[],'slots':[]}
         status=build_status(base);current=events(status);local=dt.datetime.now(ZONE);slot=local.strftime('%Y-%m-%d')+('AM' if 8<=local.hour<20 else 'PM')
@@ -76,24 +76,15 @@ def run(mode='check',base=BASE,sender=send):
         if mode in ('daily','now'):
             state['slots']=(state['slots']+[slot])[-30:];atomic(state_path,state)
             result=emit('SPRAWOZDANIE_12H',status,paragraphs(status,base),base,sender)
-            from operator_flow import brief
+            from security_digest import brief as security_brief
             from telegram_channels import send_alerts
+            alert_sender=alert_sender or send_alerts
             import monitor_store
             with monitor_store.connect(base) as db:
-                alert_status=monitor_store.notice(db,'alert-brief:'+slot,'ALERT_BRIEF',lambda:[send_alerts(part) for part in chunks(brief(base,'alerts'))])
+                alert_status=monitor_store.notice(db,'security-brief-v2:'+slot,'ALERT_BRIEF',lambda:[alert_sender(part) for part in chunks(security_brief(base))])
             result['alert_channel_status']=alert_status
+            atomic(base/'reports/telegram-report-latest.json',result)
 
-            if base==BASE:
-                from operator_flow import brief
-                from monitor_store import connect,notice
-                from approval_engine import security_token,policy,NoRedirect
-                def send_alert_brief():
-                    for part in chunks(brief(base,'alerts')):
-                        payload={'chat_id':policy()['chat_id'],'text':part,'disable_web_page_preview':True}
-                        req=urllib.request.Request('https://api.telegram.org/bot'+security_token()+'/sendMessage',data=json.dumps(payload).encode(),headers={'Content-Type':'application/json'})
-                        with urllib.request.build_opener(NoRedirect()).open(req,timeout=20) as response:reply=json.load(response)
-                        if reply.get('ok') is not True:raise RuntimeError('ALERT_BRIEF_SEND_FAILED')
-                with connect(base) as db:notice(db,'alert-brief:'+slot,'ALERT_BRIEF',send_alert_brief)
             if result['status']=='SENT':state['events']=list(current);state['last_report']=now();atomic(state_path,state)
             return result
         new=[message for key,message in current.items() if key not in state['events']]

@@ -1,6 +1,6 @@
 # Bezpieczeństwo
 
-Nie zmieniać produkcyjnych reguł, dekoderów, konfiguracji Wazuh ani nie restartować produkcyjnych usług bez osobnej zgody. Pierwszy rollout jest blokowany niezależnie od samej decyzji o kandydacie. Brak pliku release zatrzymuje operację przed walidacją, backupem, zużyciem zgody i zapisem do Wazuh.
+Nie zmieniać produkcyjnych reguł, dekoderów, konfiguracji Wazuh ani nie restartować produkcyjnych usług bez osobnej zgody. Jawne „Zatwierdź i wykonaj” autoryzuje dokładnie opisaną zmianę, restart i rollback; dawna akceptacja koncepcji nie jest zgodą wykonawczą. Brak pliku release zatrzymuje operację przed walidacją, backupem, zużyciem zgody i zapisem do Wazuh.
 
 Żaden moduł nie wykonuje komend ani XML z odpowiedzi modelu. Publiczne źródła i modele są niezaufane. Router używa ustalonych domen/URL oraz weryfikowanych bajtów publicznego upstreamu. Prywatne pola lokalnego stanu MITRE są usuwane z payloadów. Prywatny kandydat ma HOLD dla oceny AI i wymaga człowieka. Nie wysyłać full_log do Google, Telegrama, Zabbixa ani zwykłych raportów.
 

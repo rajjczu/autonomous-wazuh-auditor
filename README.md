@@ -31,7 +31,7 @@ flowchart LR
 
 ## Aktualny interfejs 2.7
 
-Dwa boty mają wspólny układ: **Problemy → Propozycje → Zatwierdź i wykonaj → wynik**. Bot techniczny obejmuje zasoby i podatności, drugi alerty oraz przegląd FP. Krótkie raporty co 12h zawierają problem, wpływ i proponowane rozwiązanie. Szczegóły i PDF są dostępne na żądanie. Niegotowe zmiany nie dostają przycisku. Reguły tłumiące wymagają potwierdzenia FP i testów.
+Bot obsługi rozwiązań ma układ **Problemy → Propozycje → Zatwierdź i wykonaj → wynik**. Osobny bot informacyjny przekazuje wyłącznie alerty High/Critical i podatności hostów; nie obsługuje zgód ani przycisków problemów. O 08:00 i 20:00 oba boty otrzymują różne sprawozdania zgodne z ich rolą. Szczegóły i oddzielne PDF są dostępne na żądanie. Niegotowe zmiany nie dostają przycisku. Reguły tłumiące wymagają potwierdzenia FP i testów.
 
 [Instrukcja aktualnego przepływu](docs/OPERATOR_FLOW_2_7.md). Starsze opisy dwóch etapów zgody dokumentują poprzednią wersję; nie są bieżącym sposobem obsługi.
 
