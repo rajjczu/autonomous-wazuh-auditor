@@ -1,0 +1,587 @@
+{
+  "zabbix_export": {
+    "version": "7.0",
+    "template_groups": [
+      {
+        "uuid": "3e4a108721ef583ca63d148f3177adba",
+        "name": "Templates/Applications"
+      }
+    ],
+    "templates": [
+      {
+        "uuid": "1a599431c9315a338f331a95b922651a",
+        "template": "Wazuh Autonomous Auditor",
+        "name": "Wazuh Autonomous Auditor",
+        "groups": [
+          {
+            "name": "Templates/Applications"
+          }
+        ],
+        "items": [
+          {
+            "uuid": "39106f12e07d56e1b911e1918e1028cd",
+            "name": "Auditor operational JSON",
+            "type": "ZABBIX_PASSIVE",
+            "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]",
+            "delay": "60s",
+            "history": "1d",
+            "value_type": "TEXT",
+            "trends": "0"
+          },
+          {
+            "uuid": "ef52e548d2ce54099a6a9f67bd1efc2a",
+            "name": "Orchestrator state",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.orchestrator.state",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.orchestrator_state"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "49d070f58ef65773a6af0890abfa7642",
+            "name": "Open tasks",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.tasks.open",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.tasks.open"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "ca0ab436a865598ea195fb4ab180cd62",
+            "name": "Tasks P1",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.tasks.P1",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.tasks.P1"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "cc44d56082ba535bb9c0f2a6a312137a",
+            "name": "Tasks P2",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.tasks.P2",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.tasks.P2"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "c73e7468a52a52418659d5b13b6843df",
+            "name": "Tasks P3",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.tasks.P3",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.tasks.P3"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "5b7b6c60842652c7bba185a112643f56",
+            "name": "Module errors",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.module.errors",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.module_errors"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "1554f7463cd7599688cb168adcd04a94",
+            "name": "Sandbox state",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.sandbox.state",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.sandbox_state"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "ac142c0347f1537eb6b41f70b14a5395",
+            "name": "Regression passed",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.regression.passed",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.regression_passed"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "96728f48a62658d38277d28edb71b098",
+            "name": "Regression total",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.regression.total",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.regression_total"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "0016f1ffa36857bfbfdc9916c180a497",
+            "name": "Synchronization state",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.sync.state",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.sync_state"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "1ed83034372054cc9b4794f96e8a7bf3",
+            "name": "Pending proposals",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.proposals.pending",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.pending_proposals"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "df8bb6f5e4c05b2e8add0f544885a3ca",
+            "name": "Rollback failures",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.rollback.errors",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.rollback_errors"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "49d928e51e9e516996b80362fdfec48d",
+            "name": "Available Gemini models",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.gemini.ok",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.gemini.models_ok"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "fa17840e76165403b97b63d57f2f810d",
+            "name": "Blocked models",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.gemini.blocked",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.gemini.models_blocked"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "c704f611f96b502a842e6cfb095e2cfd",
+            "name": "Remaining RPM",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.gemini.rpm",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.gemini.rpm_remaining"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "394b3875960e5113b4544684f562fa52",
+            "name": "Remaining RPD",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.gemini.rpd",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.gemini.rpd_remaining"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "b5e4a04c9f7c5a5b8d50a673a38a0eac",
+            "name": "Remaining TPM",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.gemini.tpm",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.gemini.tpm_remaining"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "d7a99ad3be415aeb9835351a5c3ac472",
+            "name": "AI queue",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.queue.ai",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.queues.ai"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "aada937428225b8799de59b08a9eeff1",
+            "name": "Research queue",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.queue.research",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.queues.research"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "9336979d83d850df886620100f2fb406",
+            "name": "Candidate queue",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.queue.candidate",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.queues.candidate"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "b9af7daf9d96530299daa794608fc6d5",
+            "name": "Last successful cycle epoch",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.cycle.last",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.last_successful_cycle_epoch"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "897a69fd5c435542bcbd9296cb677f8f",
+            "name": "Report age: pipeline-latest.json",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.report.age[pipeline-latest.json]",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$[\"reports\"][\"pipeline-latest.json\"][\"age_seconds\"]"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "662c0cbf0d6c5339a109f30edc612cca",
+            "name": "Report age: orchestrator-latest.json",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.report.age[orchestrator-latest.json]",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$[\"reports\"][\"orchestrator-latest.json\"][\"age_seconds\"]"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "264c8c3ce4205f328a506e869a6e17b2",
+            "name": "Report age: ai-latest.json",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.report.age[ai-latest.json]",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$[\"reports\"][\"ai-latest.json\"][\"age_seconds\"]"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "bc6365a8e0ae5629bfd2d2acd4f63638",
+            "name": "Report age: lab-regression-latest.json",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.report.age[lab-regression-latest.json]",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$[\"reports\"][\"lab-regression-latest.json\"][\"age_seconds\"]"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "9e1df08b5090596b826689dbc252273a",
+            "name": "Report age: candidate-test-latest.json",
+            "type": "DEPENDENT",
+            "key": "wazuh.auditor.report.age[candidate-test-latest.json]",
+            "delay": "0",
+            "history": "7d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$[\"reports\"][\"candidate-test-latest.json\"][\"age_seconds\"]"
+                ]
+              }
+            ]
+          }
+        ],
+        "tags": [
+          {
+            "tag": "component",
+            "value": "security-auditor"
+          }
+        ]
+      }
+    ],
+    "triggers": [
+      {
+        "uuid": "16a864b2e63658e5af4ab52b25990b0a",
+        "expression": "last(/Wazuh Autonomous Auditor/wazuh.auditor.rollback.errors)>0",
+        "name": "Unconfirmed auditor rollback",
+        "priority": "DISASTER"
+      },
+      {
+        "uuid": "1dba4670a18f51799d8a7ef50d1b5865",
+        "expression": "now()-last(/Wazuh Autonomous Auditor/wazuh.auditor.cycle.last)>3600",
+        "name": "Auditor successful cycle is stale",
+        "priority": "WARNING"
+      },
+      {
+        "uuid": "435fcdc4630a5f458744dbc8296dc848",
+        "expression": "last(/Wazuh Autonomous Auditor/wazuh.auditor.orchestrator.state)>0",
+        "name": "Auditor Orchestrator needs attention",
+        "priority": "WARNING"
+      },
+      {
+        "uuid": "da837726875055e88f4e68ca7aa4e8c7",
+        "expression": "nodata(/Wazuh Autonomous Auditor/vfs.file.contents[/var/lib/wazuh-auditor/metrics.json],5m)=1",
+        "name": "Auditor metrics unavailable",
+        "priority": "HIGH"
+      }
+    ]
+  }
+}

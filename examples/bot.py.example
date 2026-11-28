@@ -1,0 +1,9 @@
+from pathlib import Path
+from auditor_bot import run
+
+# Fill these only in the installed private file, outside this repository.
+BOT_TOKEN = ""
+CHAT_ID = 0
+
+if __name__ == '__main__':
+    run(BOT_TOKEN, CHAT_ID, Path(__file__).parent / 'auditor-state')

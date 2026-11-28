@@ -1,0 +1,25 @@
+[Unit]
+Description=Wazuh Environment Intelligence
+After=wazuh-manager.service wazuh-noise-intelligence.service
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+WorkingDirectory=/opt/wazuh-auditor
+ExecStart=/usr/bin/python3 /opt/wazuh-auditor/modules/environment_intelligence.py --notify
+
+Nice=15
+IOSchedulingClass=idle
+CPUQuota=25%
+MemoryMax=256M
+TimeoutStartSec=300
+UMask=0077
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/wazuh-auditor/reports
+
+Environment=PYTHONDONTWRITEBYTECODE=1

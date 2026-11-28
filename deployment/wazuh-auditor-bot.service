@@ -1,0 +1,31 @@
+[Unit]
+Description=Wazuh Auditor Telegram operator bot
+After=network-online.target wazuh-auditor-approval.socket
+Wants=network-online.target
+Requires=wazuh-auditor-approval.socket
+
+[Service]
+User=auditor-bot
+Group=auditor-bot
+WorkingDirectory=/home/auditor-bot/wazuh_telegram_bot
+ExecStart=/usr/bin/python3 /home/auditor-bot/wazuh_telegram_bot/bot.py
+Restart=on-failure
+RestartSec=10
+
+Type=exec
+TimeoutStartSec=120
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+ReadWritePaths=/home/auditor-bot/wazuh_telegram_bot/auditor-state
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+MemoryMax=128M
+CPUQuota=10%
+TasksMax=32
+Environment=PYTHONDONTWRITEBYTECODE=1
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

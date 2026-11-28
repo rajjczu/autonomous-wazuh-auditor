@@ -1,0 +1,10 @@
+[Unit]
+Description=Wazuh Auditor checks important events every two minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=2min
+Unit=wazuh-auditor-events.service
+
+[Install]
+WantedBy=timers.target

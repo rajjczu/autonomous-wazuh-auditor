@@ -1,0 +1,10 @@
+[Unit]
+Description=Automatic Wazuh AI Analysis
+
+[Timer]
+OnBootSec=5min
+OnUnitInactiveSec=5min
+Unit=wazuh-auditor-ai.service
+
+[Install]
+WantedBy=timers.target

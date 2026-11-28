@@ -1,0 +1,10 @@
+[Unit]
+Description=Wazuh Research Dispatcher Timer
+
+[Timer]
+OnBootSec=7min
+OnUnitInactiveSec=5min
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target

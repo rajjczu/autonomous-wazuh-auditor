@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Wazuh Gap Analysis
+
+[Timer]
+OnCalendar=*-*-* 05:30:00 Europe/Warsaw
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

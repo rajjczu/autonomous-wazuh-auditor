@@ -1,0 +1,10 @@
+[Unit]
+Description=Wazuh Auditor approval socket for existing Telegram bot
+[Socket]
+ListenStream=/run/wazuh-auditor/approval.sock
+SocketUser=root
+SocketGroup=auditor-bot
+SocketMode=0660
+DirectoryMode=0755
+[Install]
+WantedBy=sockets.target

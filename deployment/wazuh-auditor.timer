@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Wazuh Ruleset Audit
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 Europe/Warsaw
+Persistent=true
+RandomizedDelaySec=300
+Unit=wazuh-auditor.service
+
+[Install]
+WantedBy=timers.target

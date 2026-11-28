@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Wazuh Alert Intelligence
+
+[Timer]
+OnCalendar=*-*-* 04:00:00 Europe/Warsaw
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

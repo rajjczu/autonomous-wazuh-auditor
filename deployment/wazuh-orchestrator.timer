@@ -1,0 +1,9 @@
+[Unit]
+Description=Wazuh Autonomous SOC Cycle
+
+[Timer]
+OnBootSec=10min
+OnUnitInactiveSec=10min
+
+[Install]
+WantedBy=timers.target

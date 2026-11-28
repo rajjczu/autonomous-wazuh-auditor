@@ -1,0 +1,17 @@
+{
+  "enabled": false,
+  "max_parallel_requests": 1,
+  "max_requests_per_cycle": 6,
+  "batch_size": 1,
+  "models": [],
+  "circuit_breaker": {
+    "consecutive_failures": 3,
+    "cooldown_seconds": 300
+  },
+  "privacy": {
+    "public_sources_only": true
+  },
+  "deployment": {
+    "auto_deploy": false
+  }
+}

@@ -1,0 +1,21 @@
+[Unit]
+Description=Wazuh Auditor important event notifications
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/wazuh-auditor
+ExecStart=/usr/bin/python3 /opt/wazuh-auditor/modules/telegram_reports.py check
+TimeoutStartSec=180
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/opt/wazuh-auditor/reports /opt/wazuh-auditor/database
+MemoryMax=128M
+CPUQuota=10%
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+UMask=0077

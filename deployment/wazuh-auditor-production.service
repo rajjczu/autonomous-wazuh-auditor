@@ -1,0 +1,29 @@
+[Unit]
+Description=Wazuh Auditor explicit production consent dispatcher
+After=network-online.target
+Wants=network-online.target
+Requires=wazuh-auditor-approval.socket
+After=wazuh-auditor-approval.socket
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/bin/python3 /opt/wazuh-auditor/modules/production_workflow.py worker
+WorkingDirectory=/opt/wazuh-auditor
+Environment=PYTHONDONTWRITEBYTECODE=1
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+ReadWritePaths=/opt/wazuh-auditor/database /opt/wazuh-auditor/reports /opt/wazuh-auditor/backups /opt/wazuh-auditor/proposals /var/ossec/etc/decoders /var/ossec/etc/rules /var/ossec/etc/shared/ar.conf /var/ossec/logs/ossec.log /run/wazuh-auditor
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+TimeoutStartSec=20min
+TimeoutStopSec=10min
+MemoryMax=384M
+CPUQuota=20%
+TasksMax=32

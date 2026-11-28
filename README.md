@@ -1,2 +1,58 @@
-# autonomous-wazuh-auditor
-Autonomous Wazuh auditor: SOC analysis, sandbox regression tests, Telegram approvals and controlled deployments. Sanitized source and Polish operator documentation.
+# Autonomous Wazuh Auditor
+
+Audytor Wazuh: analiza lokalnych danych, kolejka zadań SOC, publiczny research AI, testy w izolowanym Managerze oraz kontrolowane wdrożenie po osobnej zgodzie operatora w Telegramie.
+
+To publiczna kopia kodu istniejącego projektu. Dane środowiska zastąpiono przykładami; konfiguracje są wyłączone. Repozytorium nie zawiera kluczy, tokenów, haseł, rzeczywistych logów, baz SQLite ani prywatnego rulesetu.
+
+## Co robi
+
+- Analizuje kondycję Wazuh, agentów, wolumen zdarzeń, telemetrię i pokrycie detekcji.
+- Prowadzi zadania, priorytety i historię w SQLite. Duży wolumen zdarzeń nie jest automatycznie uznawany za fałszywe alarmy.
+- Wysyła do modeli wyłącznie zweryfikowane publiczne materiały i stałe publiczne tematy. Prywatne XML, logi, konfiguracje i dane urządzeń pozostają lokalne.
+- Tworzy kandydaty z deterministycznych szablonów, testuje je w sandboxie i obowiązkowo odtwarza stan bazowy. Obecny konkretny szablon porządkuje 58 identycznych definicji Sysmon; nie jest uniwersalnym generatorem napraw.
+- Rozdziela akceptację propozycji od zgody na jej wykonanie. `/produkcja` przygotowuje osobny przycisk uruchamiający kolejkę wdrożenia.
+- Sprawdza hashe, aktualność testów, stan usług i zasoby; wykonuje backup, walidację, restart managera, kontrolę detekcji i rollback przy błędzie.
+- Udostępnia stronę podglądu w LAN, polecenia Telegram, raporty o 08:00 i 20:00 Europe/Warsaw oraz zagregowane metryki Zabbix.
+
+## Przepływ
+
+```mermaid
+flowchart LR
+  A[Raporty i lokalne dowody] --> B[Zadania i analiza]
+  B --> C[Kandydat z szablonu]
+  B --> P[Publiczny research AI]
+  C --> D[Sandbox: testy i rollback]
+  D --> E[Akceptacja propozycji]
+  E --> F[Osobna zgoda produkcyjna]
+  F --> G[Kolejka i kontrole]
+  G --> H[Backup, zmiana, restart i testy]
+  H --> I[Wynik albo rollback]
+```
+
+## Dokumentacja
+
+1. [Instalacja i aktualizacja](docs/INSTALLATION.md)
+2. [Konfiguracja i poświadczenia](docs/CONFIGURATION.md)
+3. [Obsługa Telegram i panelu](docs/OPERATOR_GUIDE.md)
+4. [Operacje i cofnięcie zmian](docs/OPERATIONS.md)
+5. [Architektura](docs/ARCHITECTURE.md)
+6. [Testy i zakres potwierdzeń](docs/TESTING.md)
+7. [Bezpieczeństwo publikacji](SECURITY.md)
+8. [Ograniczenia i stan kodu](docs/PROJECT_STATUS.md)
+
+## Szybkie sprawdzenie kodu
+
+Na Linuxie, Python 3.12:
+
+```bash
+python3 scripts/scan_publication.py .
+TMPDIR=/dev/shm PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
+```
+
+Wymagania systemowe: istniejący Wazuh, systemd, OpenSSH, rsync, git, SQLite z FTS5 i dane stref czasowych. Moduły wykonawcze korzystają z biblioteki standardowej Pythona. Windows umożliwia przygotowanie kopii i skanowanie; testy wymagające `fcntl` uruchamia się na Linuxie.
+
+Nie uruchamiaj jednostek bez dostosowania środowiska i prywatnej konfiguracji. Wszystkie adresy z sieci `192.0.2.0/24` i `198.51.100.0/24` są przykładami. Historyczne narzędzie `legacy/auditor_v0_3.py` nie jest ścieżką automatycznego wdrażania.
+
+## Licencja
+
+Właściciel nie określił osobnej licencji na ponowne wykorzystanie tego kodu. Wazuh, modele, narzędzia i publiczne źródła upstream zachowują własne licencje; ich prywatne dane ani rulesety nie są dołączone.

@@ -1,0 +1,114 @@
+{
+  "master_key": "vfs.file.contents[/var/lib/wazuh-auditor/metrics.json]",
+  "items": [
+    {
+      "key": "wazuh.auditor.orchestrator.state",
+      "jsonpath": "$.orchestrator_state"
+    },
+    {
+      "key": "wazuh.auditor.tasks.open",
+      "jsonpath": "$.tasks.open"
+    },
+    {
+      "key": "wazuh.auditor.tasks.P1",
+      "jsonpath": "$.tasks.P1"
+    },
+    {
+      "key": "wazuh.auditor.tasks.P2",
+      "jsonpath": "$.tasks.P2"
+    },
+    {
+      "key": "wazuh.auditor.tasks.P3",
+      "jsonpath": "$.tasks.P3"
+    },
+    {
+      "key": "wazuh.auditor.module.errors",
+      "jsonpath": "$.module_errors"
+    },
+    {
+      "key": "wazuh.auditor.sandbox.state",
+      "jsonpath": "$.sandbox_state"
+    },
+    {
+      "key": "wazuh.auditor.regression.passed",
+      "jsonpath": "$.regression_passed"
+    },
+    {
+      "key": "wazuh.auditor.regression.total",
+      "jsonpath": "$.regression_total"
+    },
+    {
+      "key": "wazuh.auditor.sync.state",
+      "jsonpath": "$.sync_state"
+    },
+    {
+      "key": "wazuh.auditor.proposals.pending",
+      "jsonpath": "$.pending_proposals"
+    },
+    {
+      "key": "wazuh.auditor.rollback.errors",
+      "jsonpath": "$.rollback_errors"
+    },
+    {
+      "key": "wazuh.auditor.gemini.ok",
+      "jsonpath": "$.gemini.models_ok"
+    },
+    {
+      "key": "wazuh.auditor.gemini.blocked",
+      "jsonpath": "$.gemini.models_blocked"
+    },
+    {
+      "key": "wazuh.auditor.gemini.rpm",
+      "jsonpath": "$.gemini.rpm_remaining"
+    },
+    {
+      "key": "wazuh.auditor.gemini.rpd",
+      "jsonpath": "$.gemini.rpd_remaining"
+    },
+    {
+      "key": "wazuh.auditor.gemini.tpm",
+      "jsonpath": "$.gemini.tpm_remaining"
+    },
+    {
+      "key": "wazuh.auditor.queue.ai",
+      "jsonpath": "$.queues.ai"
+    },
+    {
+      "key": "wazuh.auditor.queue.research",
+      "jsonpath": "$.queues.research"
+    },
+    {
+      "key": "wazuh.auditor.queue.candidate",
+      "jsonpath": "$.queues.candidate"
+    },
+    {
+      "key": "wazuh.auditor.cycle.last",
+      "jsonpath": "$.last_successful_cycle_epoch"
+    },
+    {
+      "key": "wazuh.auditor.report.age[pipeline-latest.json]",
+      "jsonpath": "$[\"reports\"][\"pipeline-latest.json\"][\"age_seconds\"]"
+    },
+    {
+      "key": "wazuh.auditor.report.age[orchestrator-latest.json]",
+      "jsonpath": "$[\"reports\"][\"orchestrator-latest.json\"][\"age_seconds\"]"
+    },
+    {
+      "key": "wazuh.auditor.report.age[ai-latest.json]",
+      "jsonpath": "$[\"reports\"][\"ai-latest.json\"][\"age_seconds\"]"
+    },
+    {
+      "key": "wazuh.auditor.report.age[lab-regression-latest.json]",
+      "jsonpath": "$[\"reports\"][\"lab-regression-latest.json\"][\"age_seconds\"]"
+    },
+    {
+      "key": "wazuh.auditor.report.age[candidate-test-latest.json]",
+      "jsonpath": "$[\"reports\"][\"candidate-test-latest.json\"][\"age_seconds\"]"
+    }
+  ],
+  "sources": [
+    "https://www.zabbix.com/documentation/7.0/en/manual/config/xml_export_import/templates",
+    "https://www.zabbix.com/documentation/current/en/manual/config/items/preprocessing/jsonpath_functionality"
+  ],
+  "server_import": "NOT_PERFORMED_NO_AUTHENTICATED_ZABBIX_SESSION"
+}

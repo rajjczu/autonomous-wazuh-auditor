@@ -1,0 +1,11 @@
+[Unit]
+Description=Wazuh Auditor reports at 08 and 20 Warsaw time
+
+[Timer]
+OnCalendar=*-*-* 08,20:00:00 Europe/Warsaw
+Persistent=yes
+AccuracySec=1min
+Unit=wazuh-auditor-report.service
+
+[Install]
+WantedBy=timers.target

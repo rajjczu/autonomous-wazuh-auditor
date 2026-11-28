@@ -1,0 +1,31 @@
+[Unit]
+Description=Wazuh Auditor - Public Knowledge Synchronization
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+WorkingDirectory=/opt/wazuh-auditor
+
+ExecStart=/usr/bin/python3 /opt/wazuh-auditor/modules/upstream_sync.py --notify
+
+Nice=15
+IOSchedulingClass=idle
+CPUQuota=25%
+MemoryMax=512M
+TimeoutStartSec=3600
+UMask=0077
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+
+ReadWritePaths=/opt/wazuh-auditor/database
+ReadWritePaths=/opt/wazuh-auditor/data/upstream
+ReadWritePaths=/opt/wazuh-auditor/reports
+
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=GIT_TERMINAL_PROMPT=0

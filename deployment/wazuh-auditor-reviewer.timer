@@ -1,0 +1,10 @@
+[Unit]
+Description=Automatic Independent AI Review
+
+[Timer]
+OnBootSec=15min
+OnUnitInactiveSec=15min
+Unit=wazuh-auditor-reviewer.service
+
+[Install]
+WantedBy=timers.target

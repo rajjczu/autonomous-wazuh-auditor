@@ -1,0 +1,44 @@
+name: Verify source and publication safety
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Offline publication guard
+        run: python scripts/scan_publication.py .
+      - name: Unit and contract tests (no secrets or infrastructure access)
+        env:
+          TMPDIR: /dev/shm
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python -m unittest discover -s tests -v
+      - name: Install checksum-verified Gitleaks
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=8.30.1
+          asset="gitleaks_${version}_linux_x64.tar.gz"
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${version}"
+          mkdir -p "$RUNNER_TEMP/gitleaks"
+          cd "$RUNNER_TEMP/gitleaks"
+          curl --fail --location --retry 2 "$base/$asset" -o "$asset"
+          curl --fail --location --retry 2 "$base/gitleaks_${version}_checksums.txt" -o checksums.txt
+          awk -v asset="$asset" '$2 == asset {print}' checksums.txt > selected-checksum.txt
+          test -s selected-checksum.txt
+          sha256sum --check selected-checksum.txt
+          tar -xzf "$asset" gitleaks
+      - name: Scan working tree and complete Git history
+        run: |
+          "$RUNNER_TEMP/gitleaks/gitleaks" dir . --redact=100 --no-banner
+          "$RUNNER_TEMP/gitleaks/gitleaks" git . --redact=100 --no-banner

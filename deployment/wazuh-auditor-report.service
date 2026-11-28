@@ -1,0 +1,23 @@
+[Unit]
+Description=Wazuh Auditor readable twelve-hour Telegram report
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/wazuh-auditor
+ExecStartPre=/usr/bin/python3 /opt/wazuh-auditor/modules/operator_explanations.py
+ExecStart=/usr/bin/python3 /opt/wazuh-auditor/modules/telegram_reports.py daily
+TimeoutStartSec=600
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/opt/wazuh-auditor/reports /opt/wazuh-auditor/database
+MemoryMax=128M
+CPUQuota=10%
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+UMask=0077

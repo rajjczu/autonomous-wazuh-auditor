@@ -1,0 +1,26 @@
+[Unit]
+Description=Wazuh Autonomous Detection Engineer - Technical Audit
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+WorkingDirectory=/opt/wazuh-auditor
+ExecStart=/usr/bin/python3 /opt/wazuh-auditor/audit_v04.py --refresh --notify
+
+Nice=15
+IOSchedulingClass=idle
+CPUQuota=25%
+MemoryMax=512M
+TimeoutStartSec=900
+UMask=0077
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/wazuh-auditor/reports
+ReadWritePaths=/opt/wazuh-auditor/data/mitre
+Environment=PYTHONDONTWRITEBYTECODE=1

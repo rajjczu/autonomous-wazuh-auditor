@@ -1,0 +1,7 @@
+{
+  "url": "https://127.0.0.1:9200",
+  "index_pattern": "wazuh-alerts-4.x-*",
+  "username": "wazuh-auditor-ro",
+  "password": "",
+  "ca_file": "/etc/wazuh-indexer/certs/root-ca.pem"
+}

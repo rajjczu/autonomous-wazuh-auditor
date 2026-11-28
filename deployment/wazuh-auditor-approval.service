@@ -1,0 +1,17 @@
+[Unit]
+Description=Wazuh Auditor version-bound approval gateway
+[Service]
+Type=simple
+User=root
+ExecStart=/usr/bin/python3 /opt/wazuh-auditor/modules/approval_gateway.py
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+ReadWritePaths=/opt/wazuh-auditor/database /opt/wazuh-auditor/reports
+Environment=PYTHONDONTWRITEBYTECODE=1
+MemoryMax=128M
+CPUQuota=10%
+Restart=on-failure
+RestartSec=10

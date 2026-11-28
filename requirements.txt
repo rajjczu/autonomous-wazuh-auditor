@@ -1,0 +1,2 @@
+# Runtime uses Python 3.12 standard library only.
+# System requirements are listed in docs/INSTALLATION.md.

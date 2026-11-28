@@ -1,0 +1,33 @@
+[Unit]
+Description=Wazuh Auditor read-only LAN operator dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/wazuh-auditor
+ExecStart=/usr/bin/python3 /opt/wazuh-auditor/modules/operator_web.py
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=192.0.2.0/24
+IPAddressAllow=localhost
+InaccessiblePaths=/var/ossec /home /root /etc/wazuh-auditor/ssh /etc/wazuh-auditor/gemini.key /etc/wazuh-auditor/telegram.json /etc/wazuh-auditor/approval-policy.json
+MemoryMax=128M
+CPUQuota=10%
+TasksMax=32
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

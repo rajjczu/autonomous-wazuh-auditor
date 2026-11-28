@@ -1,0 +1,11 @@
+[Unit]
+Description=Check explicitly approved Wazuh deployment queue
+
+[Timer]
+OnBootSec=45s
+OnUnitInactiveSec=30s
+AccuracySec=5s
+Unit=wazuh-auditor-production.service
+
+[Install]
+WantedBy=timers.target

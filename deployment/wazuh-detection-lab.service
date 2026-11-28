@@ -1,0 +1,26 @@
+[Unit]
+Description=Wazuh Detection Lab
+After=wazuh-manager.service wazuh-gap-analysis.service
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+WorkingDirectory=/opt/wazuh-auditor
+
+ExecStart=/usr/bin/python3 /opt/wazuh-auditor/modules/detection_lab.py
+
+Nice=15
+IOSchedulingClass=idle
+CPUQuota=25%
+MemoryMax=512M
+TimeoutStartSec=900
+UMask=0077
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/wazuh-auditor/reports
+
+Environment=PYTHONDONTWRITEBYTECODE=1

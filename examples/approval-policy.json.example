@@ -1,0 +1,7 @@
+{
+  "chat_id": 0,
+  "approver_ids": [],
+  "bot_uid": 0,
+  "bot_source": "/home/auditor-bot/wazuh_telegram_bot/bot.py",
+  "hook_installed": false
+}

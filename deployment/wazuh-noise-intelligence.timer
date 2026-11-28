@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Wazuh Noise Intelligence
+
+[Timer]
+OnCalendar=*-*-* 04:30:00 Europe/Warsaw
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target
