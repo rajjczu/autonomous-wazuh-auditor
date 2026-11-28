@@ -1,6 +1,6 @@
 {
   "version": "3.0-adaptive-investigation",
-  "generated": "2026-11-28T20:28:26.991299+00:00",
+  "generated": "2026-11-28T20:41:55.877111+00:00",
   "files": [
     {
       "path": ".gitattributes",
@@ -264,7 +264,7 @@
     },
     {
       "path": "docs/PROJECT_STATUS.md",
-      "sha256": "2b7abb3fcf3e44b67188fc169a45042222aaff1ddb58746c1a0016ac6eff7703"
+      "sha256": "d7ae9abac46b1245f85680b67550ff9da582fa7023859078d85ad45fd5ca867b"
     },
     {
       "path": "docs/PUBLICATION_AUDIT.md",
@@ -332,7 +332,7 @@
     },
     {
       "path": "modules/adaptive_agent.py",
-      "sha256": "a9ff1161b068c9bdec62c324a98dfb6736c7c6f35f406400c75cf9fa5bcec53e"
+      "sha256": "61eaca1d866497689b123845bf82e4bcb234a5d51f876eb3e6461f5b70cd5cd5"
     },
     {
       "path": "modules/adaptive_models.py",
@@ -584,7 +584,7 @@
     },
     {
       "path": "modules/vulnerability_explanations.py",
-      "sha256": "fecd17f9e78dac0134bad362d8ea52dea77f85697dcce12b7b2ee325b9b2cccf"
+      "sha256": "23c18afb3058194a40c121b9ab3634b2bc23bea78439bae139a660cca7382ea6"
     },
     {
       "path": "modules/wazuh_xml.py",
@@ -616,11 +616,11 @@
     },
     {
       "path": "tests/test_adaptive_agent.py",
-      "sha256": "26330e454a3a0355f3aa88e8b57420d7a42b3d05630e01a6004f30825b852e36"
+      "sha256": "446f18d1f4a728655151a6d269e4b7c44f9352a10886d07ef1fca042d3fed52e"
     },
     {
       "path": "tests/test_adaptive_xml.py",
-      "sha256": "45a0e33d5af62b5dfba3c4ae664569d1aac100b11de1f56d2eb8d6b3d9c31e06"
+      "sha256": "5f90ac724f7089047e14241bd3c2c3cbdafebd5072186d54473b0a119cbd9389"
     },
     {
       "path": "tests/test_auditor_bot.py",

@@ -82,6 +82,10 @@ class GuidanceCacheTests(unittest.TestCase):
   note.update(kwargs);common.atomic(self.base/'data/public-cve-notes/CVE-2026-99999.json',note);return note
  def test_independent_public_note_is_used_without_host_data_export(self):
   n=self.note();result=guidance.explanation({'cve':n['cve'],'agent':'PRIVATE_SENTINEL'},self.base);self.assertEqual(result[0],n['meaning']);self.assertNotIn('PRIVATE_SENTINEL',str(result))
+ def test_curated_explanation_has_precedence_over_generated_advice(self):
+  cve='CVE-2026-24061';n=self.note(cve=cve,meaning='Generated advice lacks package distinction.')
+  common.atomic(self.base/('data/public-cve-notes/'+cve+'.json'),n)
+  self.assertEqual(guidance.explanation({'cve':cve},self.base),guidance.NOTES[cve])
  def test_unreviewed_or_same_model_note_is_not_used(self):
   self.note(review={'model':'fixture-a','verdict':'AGREE','citations':['cve_source']});self.assertIsNone(guidance.cached_note({'cve':'CVE-2026-99999'},self.base))
  def test_stale_note_requires_new_research(self):

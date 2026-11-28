@@ -49,7 +49,7 @@ def classify(task):
  return 'unknown'
 
 
-def finding_fingerprint(task):
+def finding_fingerprint(task,normalize_numbers=True):
  evidence=task.get('evidence',{})
  if isinstance(evidence,str):
   try:evidence=json.loads(evidence)
@@ -57,6 +57,8 @@ def finding_fingerprint(task):
  def stable(value):
   if isinstance(value,dict):return {k:stable(v) for k,v in value.items() if not re.search(r'time|timestamp|count|age|epoch|last_seen|percent|pending|rate|load|sample|requests|cache|free|used|peak',k,re.I)}
   if isinstance(value,list):return [stable(v) for v in value[:100]]
+  # Counters with producer-specific names must not restart the investigation each poll.
+  if normalize_numbers and isinstance(value,(int,float)) and not isinstance(value,bool):return None
   return value
  return sha(canonical({'task':task['id'],'domain':classify(task),'structure':stable(evidence)}))
 
@@ -68,8 +70,10 @@ def collect_tasks(base=BASE):
    db.row_factory=sqlite3.Row;tasks=[dict(r) for r in db.execute("SELECT id,priority,last_seen,evidence,next_action FROM tasks WHERE status='OPEN' AND present=1 ORDER BY priority,id LIMIT 100")]
  # Vulnerabilities and new monitoring modules are not all present in the legacy decision queue.
  v=report(base,'vulnerabilities-latest');seen=set()
+ from vulnerability_explanations import NOTES
  for row in v.get('top',[]):
   cve=row.get('cve')
+  if cve in NOTES:continue
   if cve in seen or not re.fullmatch(r'CVE-\d{4}-\d{4,}',str(cve)):continue
   seen.add(cve)
   tasks.append({'id':'vulnerability:'+cve,'priority':'P1' if row.get('known_exploited') else 'P2','last_seen':v.get('time'),
@@ -89,7 +93,12 @@ def ingest(db,tasks,current=None):
    age=current-dt.datetime.fromisoformat(task['last_seen']).timestamp()
    if not -60<=age<=4*3600:continue
   except (ValueError,KeyError,TypeError):continue
-  fingerprint=finding_fingerprint(task);cid='case-'+sha(canonical([task['id'],fingerprint]))[:24]
+  fingerprint=finding_fingerprint(task);legacy=finding_fingerprint(task,False);cid='case-'+sha(canonical([task['id'],fingerprint]))[:24]
+  # Migrate the counter-normalization schema without losing a prepared candidate or history.
+  old=db.execute("SELECT id FROM cases WHERE task_id=? AND fingerprint IN (?,?) AND status NOT IN ('SUPERSEDED') ORDER BY CASE WHEN status IN ('READY','WAITING_RESOURCES') THEN 0 ELSE 1 END,created LIMIT 1",(task['id'],fingerprint,legacy)).fetchone()
+  if old:
+   cid=old['id']
+   with db:db.execute('UPDATE cases SET fingerprint=? WHERE id=?',(fingerprint,cid))
   domain=classify(task);state={'task_id':task['id'],'problem':{'domain':domain},'observations':[],'sources':[],'refs':{},'candidate_refs':{},'performed':[],'last_observed':current,'failures':[],'ready_candidate':None,'planner_revision':planner_revision()}
   if task['id'].startswith('vulnerability:'):state['problem']['cve']=task['id'].split(':',1)[1]
   with db:
@@ -215,16 +224,28 @@ def renew_advisories(db,base,current):
   save(db,row['id'],state,'RESEARCH_REQUIRED',current)
 
 
+def deferred_test(state):
+ if not state.get('observations'):return None
+ last=state['observations'][-1]
+ if last.get('tool')!='test_candidate' or last.get('private_result',{}).get('code') not in ('LAB_TEST_DEFERRED_RESOURCE_PRESSURE','LAB_DAILY_BUDGET'):return None
+ if last.get('args',{}).get('candidate_ref') not in state.get('candidate_refs',{}):return None
+ return {'tool':'test_candidate','args':last['args'],'hypothesis':'Ponawiam wcześniej zaplanowany test; narzędzie ponownie sprawdzi zasoby, limit, stan bazowy i odtworzenie.','citations':[]}
+
+
 def advance(db,row,planner,tools,base=BASE,max_steps=3,max_calls=4):
  state=json.loads(row['state']);cid=row['id'];state['case_id']=cid;status='INVESTIGATING';calls=0;seen=set(state.get('performed',[]))
+ retry=deferred_test(state) if row['status']=='WAITING_RESOURCES' else None
  for _ in range(max_steps):
   if len(state['observations'])>=16:
    state['needs']='Limit eksperymentów osiągnięty; potrzebne nowe dowody lub nowa zdolność wykonawcza.';status='EVIDENCE_NEEDED';break
-  if calls>=max_calls:break
-  with db:db.execute('INSERT INTO calls VALUES(?,?,?)',(time.time(),cid,'plan'))
-  calls+=1
+  if calls>=max_calls and not retry:break
   try:
-   action,model=planner.choose(state['problem'],state['observations'],state['sources'],state['failures'][-1] if state['failures'] else None)
+   if retry:
+    action,model=retry,'PERSISTED_PLAN';retry=None
+   else:
+    with db:db.execute('INSERT INTO calls VALUES(?,?,?)',(time.time(),cid,'plan'))
+    calls+=1
+    action,model=planner.choose(state['problem'],state['observations'],state['sources'],state['failures'][-1] if state['failures'] else None)
    action=parse_action(json.dumps(action));action['model']=model
   except Exception as error:
    code=str(error) if re.fullmatch('[A-Z][A-Z0-9_]{1,120}',str(error)) else type(error).__name__
@@ -257,7 +278,10 @@ def advance(db,row,planner,tools,base=BASE,max_steps=3,max_calls=4):
     state['performed'].remove(identity);seen.remove(identity)
    if code in ('LAB_TEST_DEFERRED_RESOURCE_PRESSURE','LAB_DAILY_BUDGET'):
     status='WAITING_RESOURCES';state['needs']='Test odłożony: '+('chwilowe obciążenie maszyny przekracza warunki testu.' if code=='LAB_TEST_DEFERRED_RESOURCE_PRESSURE' else 'wykorzystano dzienny limit testów sandboxa.')
-  state['observations'].append({'tool':action['tool'],'args':action['args'],**result});event(db,cid,'result',result['public_status'],result.get('private_result'))
+  observation={'tool':action['tool'],'args':action['args'],**result}
+  if status=='WAITING_RESOURCES' and deferred_test(state):state['observations'][-1]=observation
+  else:state['observations'].append(observation)
+  event(db,cid,'result',result['public_status'],result.get('private_result'))
   failure_code=result.get('private_result',{}).get('code') or result.get('private_result',{}).get('error')
   if failure_code in ('PRODUCTION_BASELINE_CHANGED','PRODUCTION_CONFIGURATION_CHANGED','LOCAL_SOURCE_CHANGED','REFERENCE_CHANGED'):
    for old in state['observations']:
@@ -286,7 +310,7 @@ def advance(db,row,planner,tools,base=BASE,max_steps=3,max_calls=4):
    else:status='EVIDENCE_NEEDED';state['needs']=action['args']['reason']
    break
   save(db,cid,state,status,time.time()+30)
- cooldown=0 if status=='READY' else 3600 if status in TERMINAL else 900 if status in ('WAITING_MODEL','WAITING_RESOURCES') else 60
+ cooldown=0 if status=='READY' else 3600 if status in TERMINAL else 900 if status=='WAITING_MODEL' else 3600 if status=='WAITING_RESOURCES' and state['observations'][-1].get('private_result',{}).get('code')=='LAB_DAILY_BUDGET' else 60
  save(db,cid,state,status,time.time()+cooldown)
  with db:db.execute('UPDATE cases SET attempts=attempts+1 WHERE id=?',(cid,))
  return {'case_id':cid,'task_id':state['task_id'],'status':status,'calls':calls,'steps':len(state['observations']),'candidate_id':state.get('ready_candidate'),'needs':state.get('needs')}
@@ -319,10 +343,9 @@ def run_unlocked(base=BASE,planner=None,tools=None,max_steps=3,max_calls=4,task_
      state['observations']=state['observations'][-2:];state['needs']='Stan lub ważność testu zmieniły się; agent ponownie zbiera dowody i przygotowuje kandydata.'
      save(db,old['id'],state,'REBASE_REQUIRED',current)
    hourly=db.execute('SELECT COUNT(*) FROM calls WHERE time>?',(current-3600,)).fetchone()[0]
-   if hourly>=cfg['hourly_calls']:summary=snapshot(db,base);return {'status':'HOURLY_BUDGET_PAUSED','calls_last_hour':hourly,'cases':len(summary['cases'])}
    query="SELECT * FROM cases WHERE status NOT IN ('SUPERSEDED','READY','ADVISORY_READY','RUNNING_TOOL','RECOVERY_REVIEW','NOT_OBSERVED') AND next_run<=?";args=[current]
    if task_id:query+=' AND task_id=?';args.append(task_id)
-   query+=' ORDER BY CASE WHEN attempts=0 THEN 0 ELSE 1 END,priority,updated LIMIT 50'
+   query+=" ORDER BY CASE WHEN status='WAITING_RESOURCES' THEN 0 WHEN attempts=0 THEN 1 ELSE 2 END,priority,updated LIMIT 50"
    row=None
    for item in db.execute(query,args).fetchall():
     state=json.loads(item['state'])
@@ -330,8 +353,10 @@ def run_unlocked(base=BASE,planner=None,tools=None,max_steps=3,max_calls=4,task_
      state['needs']='Sprawa nie jest obecna w świeżych odczytach; nie uznano jej automatycznie za rozwiązaną.';save(db,item['id'],state,'NOT_OBSERVED',current+3600);continue
     row=item;break
    if not row:summary=snapshot(db,base);return {'status':'IDLE','cases':len(summary['cases'])}
+   if hourly>=cfg['hourly_calls'] and not (row['status']=='WAITING_RESOURCES' and deferred_test(json.loads(row['state']))):
+    summary=snapshot(db,base);return {'status':'HOURLY_BUDGET_PAUSED','calls_last_hour':hourly,'cases':len(summary['cases'])}
    planner=planner or PublicPlanner(base);tools=tools or Tools(base,planner=planner)
-   result=advance(db,row,planner,tools,base,max_steps,min(max_calls,cfg['hourly_calls']-hourly));snapshot(db,base)
+   result=advance(db,row,planner,tools,base,max_steps,max(0,min(max_calls,cfg['hourly_calls']-hourly)));snapshot(db,base)
    # Retain evidence history; prune only old terminal episodes and their events.
    with db:
     db.execute("DELETE FROM events WHERE case_id IN (SELECT id FROM cases WHERE status IN ('SUPERSEDED','OBSERVATION_ONLY') AND updated<?)",(current-30*86400,))

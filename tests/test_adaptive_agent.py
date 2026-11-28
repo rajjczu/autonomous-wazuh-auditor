@@ -82,6 +82,16 @@ class AgentStateTests(unittest.TestCase):
   agent.renew_advisories(self.db,self.base,time.time())
   self.assertEqual(self.row()['status'],'RESEARCH_REQUIRED');self.assertEqual(self.state()['observations'],[])
   self.assertEqual(self.db.execute('SELECT COUNT(*) FROM events').fetchone()[0],2)
+ def test_unlabelled_numeric_queue_counters_keep_the_same_case(self):
+  a={**self.task,'evidence':{'queue_events_now':100,'provider_specific_measurement':3.2}}
+  b={**self.task,'evidence':{'queue_events_now':120,'provider_specific_measurement':5.4}}
+  self.assertEqual(agent.finding_fingerprint(a),agent.finding_fingerprint(b))
+ def test_fingerprint_migration_preserves_prepared_candidate_and_case_identity(self):
+  task={**self.task,'evidence':{'duplicate_groups':58,'parse_errors':0}}
+  row=self.row();state=self.state();state['candidate_refs']={'C1':'decoder-fixture001'}
+  with self.db:self.db.execute('UPDATE cases SET fingerprint=?,state=?,status=? WHERE id=?',(agent.finding_fingerprint(task,False),json.dumps(state),'WAITING_RESOURCES',row['id']))
+  agent.ingest(self.db,[task]);self.assertEqual(self.row()['id'],row['id']);self.assertEqual(self.state()['candidate_refs'],state['candidate_refs'])
+  self.assertEqual(self.db.execute('SELECT COUNT(*) FROM cases').fetchone()[0],1)
  def test_planner_upgrade_reopens_inconclusive_case_without_erasing_history(self):
   row=self.row();state=self.state();state['planner_revision']='fixture-old';state['observations']=[{'tool':'finish'}]
   agent.event(self.db,row['id'],'fixture','PRIOR_RESULT');agent.save(self.db,row['id'],state,'EVIDENCE_NEEDED',time.time()+3600)
@@ -104,6 +114,15 @@ class AgentStateTests(unittest.TestCase):
   p=Planner([action('test_candidate',{'candidate_ref':'C1'})])
   r=agent.advance(self.db,self.row(),p,Deferred(),self.base,3,4)
   self.assertEqual(r['status'],'WAITING_RESOURCES');self.assertEqual(len(p.observations),1);self.assertEqual(self.state()['performed'],[])
+ def test_deferred_test_retries_without_model_calls_even_when_hourly_budget_is_full(self):
+  class Deferred:
+   def execute(self,a,state):raise ValueError('LAB_TEST_DEFERRED_RESOURCE_PRESSURE')
+  state=self.state();state['candidate_refs']={'C1':'decoder-fixture001'};state['observations']=[{'tool':'test_candidate','args':{'candidate_ref':'C1'},'private_result':{'code':'LAB_TEST_DEFERRED_RESOURCE_PRESSURE'}}]
+  agent.save(self.db,self.row()['id'],state,'WAITING_RESOURCES',0)
+  with self.db:self.db.executemany('INSERT INTO calls VALUES(?,?,?)',[(time.time(),self.row()['id'],'plan')]*18)
+  with patch.object(agent,'collect_tasks',return_value=[self.task]):r=agent.run(self.base,planner=Planner([]),tools=Deferred())
+  self.assertEqual(r['status'],'WAITING_RESOURCES');self.assertEqual(r['calls'],0);self.assertEqual(len(self.state()['observations']),1)
+  self.assertEqual(self.db.execute('SELECT COUNT(*) FROM calls').fetchone()[0],18)
  def test_model_ready_without_verified_tests_does_not_offer_execution(self):
   p=Planner([action('finish',{'outcome':'READY','reason':'Model says ready.'})]);r=agent.advance(self.db,self.row(),p,FakeTools(),self.base,1,2)
   self.assertEqual(r['status'],'EVIDENCE_NEEDED');self.assertIsNone(r['candidate_id'])
