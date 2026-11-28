@@ -87,6 +87,13 @@ class SingleActionTests(unittest.TestCase):
    return self.send(method,payload)
   action.offer(self.cid,self.base,self.cfg,checked)
 
+ def test_changed_production_baseline_is_excluded_and_explained(self):
+  folder=self.base/'proposals/candidates'/self.cid;folder.mkdir(parents=True)
+  common.atomic(folder/'state.json',{'status':'TESTED_PENDING_HUMAN_REVIEW'})
+  with patch.object(action,'blocker',return_value=None),patch.object(approval,'checked_candidate',side_effect=RuntimeError('PRODUCTION_BASELINE_CHANGED')):
+   result=action.review(self.base,self.cfg,self.send)
+  self.assertEqual(result['offered'],0);self.assertIn('Stan bazowy Wazuh zmienił się',result['status']);self.assertFalse(self.calls)
+
 class BlockerExplanationTests(unittest.TestCase):
  def test_only_actual_failure_is_shown_with_resource_numbers(self):
   with tempfile.TemporaryDirectory() as directory:

@@ -44,7 +44,7 @@ def connect(base=BASE):
     db.execute('CREATE TABLE IF NOT EXISTS direct_reviews(request_id TEXT PRIMARY KEY,created REAL NOT NULL)')
     db.commit();return db
 
-def ready(base=BASE):
+def ready(base=BASE,reasons=None):
     if blocker(base):return []
     rows=[]
     for folder in sorted((base/'proposals/candidates').glob('*'))[:100]:
@@ -55,7 +55,13 @@ def ready(base=BASE):
             # This execution engine currently supports tested XML rules/decoder changes only.
             if not manifest.get('changes') or manifest.get('type') not in ('decoder','rule'):continue
             rows.append((folder.name,manifest,report))
-        except (OSError,ValueError,KeyError):continue
+        except (OSError,ValueError,KeyError):
+            if reasons is not None:reasons.append('Testy lub dowody przygotowanej zmiany wymagają odświeżenia.')
+            continue
+        except RuntimeError as error:
+            if str(error)!='PRODUCTION_BASELINE_CHANGED':raise
+            if reasons is not None:reasons.append('Stan bazowy Wazuh zmienił się od testu; potrzebny ponowny test zmiany w sandboxie.')
+            continue
     return rows[:5]
 
 def description(cid,manifest,report,expires):
@@ -132,9 +138,9 @@ def handle_update(update,base=BASE,configured=None):
 
 def review(base=BASE,configured=None,send=approvals.telegram,channel='technical'):
     if channel=='alerts':return {'status':'Brak gotowych do wykonania reguł tłumiących. Ustalenia i brakujące dowody są pod „Problemy”. Nie potwierdzono FP ani kompletnego testu bezpiecznego wyjątku.','offered':0}
-    candidates=ready(base);results=[offer(cid,base,configured,send) for cid,_,_ in candidates]
+    reasons=[];candidates=ready(base,reasons);results=[offer(cid,base,configured,send) for cid,_,_ in candidates]
     count=sum(r['status']=='REVIEW_SENT' for r in results)
-    reason=blocker(base) if not results else None
+    reason=(blocker(base) or (reasons[0] if reasons else None)) if not results else None
     response={'status':f'Wysłano gotowe propozycje: {count}. Każda ma jeden przycisk „Zatwierdź i wykonaj”.' if count else ('Gotowa propozycja ma już aktywny przycisk powyżej lub jest wykonywana.' if results else 'Obecnie nie ma zmian gotowych do bezpiecznego wykonania. Lista pozostałych ustaleń: „Problemy”. Nie wysłano przycisków zgody.'),'offered':count,'blocker':reason}
     if reason:response['status']+='\n\n'+reason
     if reason:response['status']+='\n\n'+reason
