@@ -87,6 +87,16 @@ class SingleActionTests(unittest.TestCase):
    return self.send(method,payload)
   action.offer(self.cid,self.base,self.cfg,checked)
 
+class BlockerExplanationTests(unittest.TestCase):
+ def test_only_actual_failure_is_shown_with_resource_numbers(self):
+  with tempfile.TemporaryDirectory() as directory:
+   base=pathlib.Path(directory)
+   common.atomic(base/'reports/production-workflow-preflight-latest.json',{'readiness':'BLOCKED','mitre_blocker':False,'checks':{'resources':{'status':'FAIL','result':{'iowait_percent':65,'memory_available_percent':50}},'mitre_runtime':{'status':'PASS'}}})
+   with patch.object(flow,'enabled',return_value=True):
+    result=action.review(base,{'chat_id':123},send=lambda *args:None)
+   self.assertEqual(result['offered'],0);self.assertIn('65%',result['status']);self.assertIn('30%',result['status']);self.assertNotIn('odczyt MITRE',result['status'])
+
+
 class OperatorButtonsTests(unittest.TestCase):
  def test_buttons_route_to_distinct_views_in_each_channel(self):
   import auditor_bot

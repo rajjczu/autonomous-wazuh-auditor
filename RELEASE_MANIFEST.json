@@ -1,6 +1,6 @@
 {
   "version": "2.7-channel-roles",
-  "generated": "2026-11-28T15:34:00.893682+00:00",
+  "generated": "2026-11-28T15:41:04.831213+00:00",
   "files": [
     {
       "path": ".gitattributes",
@@ -232,7 +232,7 @@
     },
     {
       "path": "docs/INSTALLATION.md",
-      "sha256": "413075bee23c2ff77ba6e17f0b1a2064f533172b580881bc9696873bc1d0f234"
+      "sha256": "948d737fc6ab8f5d69123f705518ffa975a7f2dad5a960c52c74aff38e8dfd42"
     },
     {
       "path": "docs/MONITORING_2_6.md",
@@ -252,7 +252,7 @@
     },
     {
       "path": "docs/PROJECT_STATUS.md",
-      "sha256": "73ae816f9c4c1f2aabec0059acea45a60b9f32bb3b6a183dd70fa4a410a537b5"
+      "sha256": "186703ca8098a739f54964939978abba626e97fbf55af3e0fa957b1b1c6cad4d"
     },
     {
       "path": "docs/PUBLICATION_AUDIT.md",
@@ -436,7 +436,7 @@
     },
     {
       "path": "modules/monitor_runner.py",
-      "sha256": "1787fa29c63056c9ae605d0a56efad15e52e4b4a9d78921988d10c85ce9e9d42"
+      "sha256": "34c5081e828fdb6b4405d737381067e0844be10b74acef2bb27cb3a185c6b4a0"
     },
     {
       "path": "modules/monitor_store.py",
@@ -492,7 +492,7 @@
     },
     {
       "path": "modules/readiness_probe.py",
-      "sha256": "13fec826509ef8f311f619e1d16f74c8c6764d830d9d30b45a113d783473a88d"
+      "sha256": "06521359363b2cdf13a2e50521bdb8136d1cfaaa1922d6b17d47794b5c8feaff"
     },
     {
       "path": "modules/reference_updates.py",
@@ -516,7 +516,7 @@
     },
     {
       "path": "modules/single_action.py",
-      "sha256": "0a309a99e69d6fee5cfbdb43381beded31afe0ba21f23add11dae336753de890"
+      "sha256": "54d1276619d58047cbaba240a3b8b015ce18eace8188a901c4699b0df8469d20"
     },
     {
       "path": "modules/solution_engine.py",
@@ -612,11 +612,11 @@
     },
     {
       "path": "tests/test_readiness_probe.py",
-      "sha256": "fb11fa15d2674c2843c3661c46cde60d51dfbef9994e3475f33aec4217271d67"
+      "sha256": "de4024126ff79fb6091f8a361c1cb703eb5276e0e373238fe1689b8d547e8406"
     },
     {
       "path": "tests/test_single_action.py",
-      "sha256": "749661325177915a2959891301b41e900f3a0ba82ae0d8bf07f6da0e3d68b632"
+      "sha256": "01c8d130657ef88606dcb18f82f586f1fc059f9ff3d74365ae131d0f8997a826"
     },
     {
       "path": "tests/test_sync_transactions.py",

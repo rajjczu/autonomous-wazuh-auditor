@@ -19,7 +19,7 @@ class ReadinessProbeTests(unittest.TestCase):
   result=probe.run(self.base,checks,lambda:{});self.assertEqual(result['readiness'],'BLOCKED');self.assertTrue(result['mitre_blocker'])
  def test_resource_policy_kept_distinct_from_high_alarm_threshold(self):
   checks=self.probes();checks['resources']=lambda:{'iowait_percent':40,'memory_available_percent':50}
-  result=probe.run(self.base,checks,lambda:{});self.assertEqual(result['readiness'],'BLOCKED');self.assertEqual(result['checks']['resources']['code'],'RESOURCES_OUTSIDE_WINDOW_POLICY')
+  result=probe.run(self.base,checks,lambda:{});self.assertEqual(result['readiness'],'BLOCKED');self.assertEqual(result['checks']['resources']['code'],'RESOURCES_OUTSIDE_WINDOW_POLICY');self.assertEqual(result['checks']['resources']['result']['iowait_percent'],40)
  def test_configuration_drift_blocks(self):
   with patch.object(probe,'atomic'):
    self.assertEqual(probe.run(self.base,self.probes(),iter([{'a':1},{'a':2}]).__next__)['readiness'],'BLOCKED')

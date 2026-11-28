@@ -61,7 +61,7 @@ def documents(base=BASE):
         meta=build(base)
         if scheduled:key='pdf-request:'+str(request)
         def deliver():
-            send(f"WAZUH — RAPORT TECHNICZNY\nGrupy powielonych dekoderów: {len(decoder.get('duplicates',[]))}. Karty przeglądu FP: {len(cards.get('cards',[]))}.\nZałącznik opisuje pliki, definicje, stan zgód, blokady, zasoby oraz podatności. Nie wykonano zmian reguł.\nSHA-256 PDF: {meta['sha256']}")
+            send(f"WAZUH — RAPORT TECHNICZNY\nGrupy powielonych dekoderów: {len(decoder.get('duplicates',[]))}. Karty przeglądu FP: {len(cards.get('cards',[]))}.\nZałącznik opisuje pliki, definicje, stan zgód, blokady i zasoby. Raport podatności trafia osobno do kanału alarmowego. Nie wykonano zmian reguł.\nSHA-256 PDF: {meta['sha256']}")
             send_document('technical-latest.pdf',base)
         status=store.notice(db,key,'REPORT_DOCUMENT',deliver)
         if scheduled:store.put(db,'pdf_handled',request)

@@ -13,7 +13,7 @@ def run(base=BASE,probes=None,fingerprint=configuration_fingerprint):
     with locked(base/'database/readiness-probe.lock'):
         before=fingerprint();checks={}
         for name,operation in probes.items():
-            started=time.monotonic()
+            started=time.monotonic();value=None
             try:
                 value=operation()
                 if name=='mitre_runtime' and (value[0]!='OK' or value[1].get('warnings') or value[1].get('complete_tail') is not True):raise RuntimeError('MITRE_RUNTIME_UNCONFIRMED')
@@ -26,6 +26,7 @@ def run(base=BASE,probes=None,fingerprint=configuration_fingerprint):
                 code=str(error)
                 checks[name]={'status':'FAIL','code':code if code.replace('_','').isalnum() and code.isupper() else type(error).__name__,'seconds':round(time.monotonic()-started,3)}
                 if name=='configuration' and isinstance(getattr(error,'validation',None),dict):checks[name]['validation']=error.validation
+                if name=='resources' and isinstance(value,dict):checks[name]['result']=value
         unchanged=fingerprint()==before
         passed=unchanged and all(row['status']=='PASS' for row in checks.values())
         report={'time':now(),'readiness':'READY' if passed else 'BLOCKED','mitre_blocker':checks['mitre_runtime']['status']!='PASS',

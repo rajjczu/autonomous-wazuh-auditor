@@ -16,13 +16,18 @@ def blocker(base=BASE):
     if not flow.enabled(base):return 'Wykonywanie zmian jest wyłączone.'
     path=base/'reports/production-workflow-preflight-latest.json'
     preflight=read_json(path,32768) if path.exists() else {}
-    if base==BASE and preflight.get('readiness')!='READY':return 'Brak potwierdzonej gotowości produkcji; najpierw trzeba usunąć blokady i powtórzyć test.'
+    if preflight.get('readiness')=='BLOCKED':
+        labels={'configuration':'walidacja konfiguracji','detection':'testy detekcji','mitre_runtime':'odczyt MITRE','resources':'zasoby poza warunkami wdrożenia','services':'stan usług'}
+        failed=[labels.get(k,k) for k,v in preflight.get('checks',{}).items() if v.get('status')=='FAIL']
+        sample=preflight.get('checks',{}).get('resources',{}).get('result',{})
+        detail=(f" Iowait: {sample.get('iowait_percent')}% (limit 30%); dostępny RAM: {sample.get('memory_available_percent')}% (minimum 10%)." if sample else '')
+        return 'Wykonanie zablokowane: '+(', '.join(failed) if failed else 'odczyt MITRE' if preflight.get('mitre_blocker') else 'niezaliczona kontrola gotowości')+'.'+detail+' Kontrola zostanie powtórzona automatycznie.'
+    if base==BASE and preflight.get('readiness')!='READY':return 'Brak potwierdzonej gotowości produkcji; czekam na pełną kontrolę.'
     if base==BASE and preflight.get('readiness')=='READY':
         try:
             age=time.time()-dt.datetime.fromisoformat(preflight['time']).timestamp()
             if not 0<=age<=900:return 'Kontrola gotowości straciła aktualność; czekam na nowy test.'
         except (KeyError,ValueError,TypeError):return 'Brak ważnej daty kontroli gotowości.'
-    if preflight.get('readiness')=='BLOCKED':return 'Kontrola gotowości produkcji jest zablokowana'+(' przez błędy odczytu MITRE w managerze.' if preflight.get('mitre_blocker') else '.')
     path=base/'reports/health-intelligence-latest.json'
     health=read_json(path) if path.exists() else {}
     warning_detail=health.get('checks',{}).get('mitre',{}).get('detail',{})
@@ -129,4 +134,8 @@ def review(base=BASE,configured=None,send=approvals.telegram,channel='technical'
     if channel=='alerts':return {'status':'Brak gotowych do wykonania reguł tłumiących. Ustalenia i brakujące dowody są pod „Problemy”. Nie potwierdzono FP ani kompletnego testu bezpiecznego wyjątku.','offered':0}
     candidates=ready(base);results=[offer(cid,base,configured,send) for cid,_,_ in candidates]
     count=sum(r['status']=='REVIEW_SENT' for r in results)
-    return {'status':f'Wysłano gotowe propozycje: {count}. Każda ma jeden przycisk „Zatwierdź i wykonaj”.' if count else ('Gotowa propozycja ma już aktywny przycisk powyżej lub jest wykonywana.' if results else 'Obecnie nie ma zmian gotowych do bezpiecznego wykonania. Lista pozostałych ustaleń: „Problemy”. Nie wysłano przycisków zgody.'),'offered':count}
+    reason=blocker(base) if not results else None
+    response={'status':f'Wysłano gotowe propozycje: {count}. Każda ma jeden przycisk „Zatwierdź i wykonaj”.' if count else ('Gotowa propozycja ma już aktywny przycisk powyżej lub jest wykonywana.' if results else 'Obecnie nie ma zmian gotowych do bezpiecznego wykonania. Lista pozostałych ustaleń: „Problemy”. Nie wysłano przycisków zgody.'),'offered':count,'blocker':reason}
+    if reason:response['status']+='\n\n'+reason
+    if reason:response['status']+='\n\n'+reason
+    return response
