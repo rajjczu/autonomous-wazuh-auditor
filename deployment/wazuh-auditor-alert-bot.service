@@ -1,0 +1,28 @@
+[Unit]
+Description=Wazuh Auditor alert-channel operator bot
+After=network-online.target wazuh-auditor-approval.socket
+Wants=network-online.target
+Requires=wazuh-auditor-approval.socket
+[Service]
+Type=exec
+User=auditor-bot
+ExecStart=/usr/bin/python3 /usr/local/lib/wazuh-auditor/auditor_bot.py --channel alerts
+Restart=on-failure
+RestartSec=10
+StateDirectory=wazuh-auditor-alert-bot
+StateDirectoryMode=0700
+StateDirectoryPreserve=yes
+UMask=0077
+Environment=PYTHONDONTWRITEBYTECODE=1
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+ReadWritePaths=/var/lib/wazuh-auditor-alert-bot
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+MemoryMax=128M
+CPUQuota=10%
+TasksMax=32
+[Install]
+WantedBy=multi-user.target

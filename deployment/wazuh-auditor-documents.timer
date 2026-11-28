@@ -1,0 +1,8 @@
+[Unit]
+Description=Wazuh Auditor documents schedule
+[Timer]
+OnBootSec=300
+OnUnitInactiveSec=300s
+AccuracySec=10s
+[Install]
+WantedBy=timers.target

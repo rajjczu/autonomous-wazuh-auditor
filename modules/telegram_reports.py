@@ -13,35 +13,9 @@ def stamp(value):
     try:return dt.datetime.fromisoformat(value).astimezone(ZONE).strftime('%d.%m %H:%M')
     except (ValueError,TypeError):return 'brak danych'
 
-def paragraphs(status):
-    counts=status['task_counts'];checks=status['checks'];health=status['health'];diagnostics=health.get('manager_diagnostics',{})
-    text=['WAZUH — SPRAWOZDANIE DLA CIEBIE\nStan na '+stamp(status['generated'])+' (czas polski).',
-          'TERAZ\n'+status['runtime']['activity']+'.\nOstatni zakończony cykl: '+label(status['cycle']['status'])+', '+stamp(status['cycle']['finished'])+'.\nOstatni zapis poprawnej pętli: '+stamp(status['cycle']['last_success'])+'.',
-          f'KOLEJKA SPRAW\nAktywne ustalenia: {status["open_present"]}. Priorytety: P1 {counts["P1"]}, P2 {counts["P2"]}, P3 {counts["P3"]}. To lista spraw do analizy, nie liczba ataków. Starsze niewidoczne w ostatniej obserwacji: {status["open_historical"]}.',
-          'WYNIKI ZAPISANYCH KONTROLI\n'+ '\n'.join(title+': '+label(checks[key].get('status'))+(' ('+str(checks[key]['tests_run'])+' testów)' if 'tests_run' in checks[key] else '')+'; '+stamp(checks[key].get('finished') or checks[key].get('time')) for key,title in [('unit_tests','Testy jednostkowe'),('rehearsal','Próba wdrożenia w sandboxie'),('recovery','Odzyskiwanie po przerwaniu kontrolera'),('sync','Synchronizacja sandboxa'),('sandbox','Integralność plików sandboxa')])+'.\nTo ostatnie zapisane wyniki; nie oznaczają wykonania wszystkich testów w każdym cyklu.']
-    recent=[x for x in status['history'] if x['action'] not in ('PRIORITY_CHANGED','NOT_OBSERVED') and 0<=time.time()-dt.datetime.fromisoformat(x['time']).timestamp()<=12*3600]
-    text.append('CO ZAPISANO W OSTATNICH 12 GODZINACH\n'+ ('\n'.join('• '+stamp(x['time'])+' — '+x['description']+': '+x['title'] for x in recent[:8]) if recent else 'Brak nowych ważnych wpisów w historii zadań.'))
-    tasks=[x for x in status['tasks'] if x['present']]
-    if tasks:
-        text.append('ZNALEZIONE SPRAWY — CO OZNACZAJĄ\n'+ '\n'.join('• ['+x['priority']+'] '+x['title']+': '+x.get('explanation',x['description']) for x in tasks[:15]))
-        if len(tasks)>15:text.append(f'Pozostałe sprawy ({len(tasks)-15}) są dostępne w panelu.')
-    for candidate in status['candidates']:
-        approval=candidate.get('approval',{});decision='termin minął' if approval.get('expired') else label(approval.get('status',candidate['status']))
-        if approval.get('version_current') is False:decision='raport testu zmienił się; poprzednia wiadomość nie upoważnia nowej wersji'
-        text.append('PROPOZYCJA DLA CIEBIE\n'+candidate['title']+'.\n'+candidate['benefit']+'\nTesty: '+label(candidate['test_status'])+'. Odtworzenie sandboxa: '+('potwierdzone' if candidate['rollback_verified'] else 'niepotwierdzone')+'.\nRyzyko: '+candidate['risk']+'\nDecyzja: '+decision+'.\nPrzyciski są w rozmowie @ExampleApprovalBot: '+status['links']['approvals_bot']+'\nTo inny bot niż ten wysyłający to sprawozdanie. Pierwsze wdrożenie produkcyjne wymaga dodatkowej zgody.')
-    bad=[x['name'] for x in status['cycle']['steps'] if x['status']!='OK']
-    production=status.get('production',{});requests=production.get('requests',[])
-    from auditor_bot import production_label
-    from production_workflow import reason
-    text.append('WYKONANIE ZMIAN PRODUKCYJNYCH\nProces: '+('włączony' if production.get('enabled') else 'wyłączony')+'. Po akceptacji propozycji użyj /produkcja u @ExampleApprovalBot i osobno kliknij „Uruchom na produkcji”.\n'+('\n'.join(production_label(row['status'])+' — '+row['candidate_id']+('; '+reason(row['error_code']) if row.get('error_code') else '') for row in requests[:3]) if requests else 'Nie ma jeszcze zapisanych zleceń produkcyjnych.'))
-    if production.get('readiness')=='BLOCKED':text.append('OSTATNIA KONTROLA GOTOWOŚCI PRODUKCJI\nWdrożenie zablokowane: '+('testy zgłaszają brak wpisów MITRE w bazie Wazuh.' if production.get('mitre_blocker') else 'testy produkcyjne nie zostały zaliczone.')+' Zgoda nie omija tej kontroli. Kontrola: '+stamp(production.get('readiness_time'))+'.')
-    text.append('BŁĘDY I OGRANICZENIA\n'+('Kroki wymagające sprawdzenia: '+', '.join(bad)+'.' if bad else 'Brak błędów wykonania kroków w ostatnim zapisanym cyklu.')+
-                '\nOstatnia kontrola managera: '+str(diagnostics.get('errors','?'))+' błędów i '+str(diagnostics.get('warnings','?'))+' ostrzeżeń / 10 min; pomiar '+stamp(health.get('time'))+'.'+
-                '\nOcena skuteczności: '+label(health.get('assessment',{}).get('status'))+'. Bez wdrożenia i kontrolowanych prób nie można potwierdzić poprawy.'+
-                f'\nWdrożenia produkcyjne zapisane przez audytora: {status["deployments"]["successful"]}.')
-    if status['warnings']:text.append('NIEPEŁNE DANE\n'+'\n'.join(status['warnings']))
-    text.append('SZCZEGÓŁY I HISTORIA\n'+status['links']['dashboard']+'\nSprawozdania: @ExampleReportBot, codziennie 08:00 i 20:00.\nOpisy pojęć: '+status['explanations']['source']+'. Fakty i liczby dołączono lokalnie; prywatnych danych nie wysłano do modelu.')
-    return text
+def paragraphs(status,base=BASE):
+    from operator_flow import brief
+    return brief(base,'technical')
 
 def chunks(parts,maximum=3500):
     result=[];current=''
@@ -78,10 +52,6 @@ def events(status):
     if status['task_counts']['P1']:result['critical-tasks']='W kolejce są sprawy P1 wymagające pilnej analizy.'
     for key,title in [('recovery','odzyskiwanie sandboxa'),('sandbox','integralność sandboxa')]:
         if status['checks'][key].get('status') in ('FAIL','ERROR','ROLLBACK_UNCONFIRMED','FAIL_MANUAL_RECOVERY_REQUIRED'):result['failed-'+key]='Nieprawidłowy wynik: '+title+'. Nowe zmiany laboratoryjne wymagają wyjaśnienia.'
-    for candidate in status['candidates']:
-        approval=candidate.get('approval',{})
-        if approval.get('status')=='PENDING' and not approval.get('expired') and approval.get('version_current'):
-            result['proposal:'+candidate['id']+':'+str(candidate['report_sha256'])]='Nowa propozycja do oceny: '+candidate['title']+'.\nTesty: '+label(candidate['test_status'])+'.\nPrzyciski znajdziesz w INNEJ rozmowie: @ExampleApprovalBot\n'+status['links']['approvals_bot']
     return result
 
 def emit(kind,status,parts,base=BASE,sender=send):
@@ -105,7 +75,25 @@ def run(mode='check',base=BASE,sender=send):
             if slot in state['slots']:return {'status':'ALREADY_SENT_OR_RESERVED'}
         if mode in ('daily','now'):
             state['slots']=(state['slots']+[slot])[-30:];atomic(state_path,state)
-            result=emit('SPRAWOZDANIE_12H',status,paragraphs(status),base,sender)
+            result=emit('SPRAWOZDANIE_12H',status,paragraphs(status,base),base,sender)
+            from operator_flow import brief
+            from telegram_channels import send_alerts
+            import monitor_store
+            with monitor_store.connect(base) as db:
+                alert_status=monitor_store.notice(db,'alert-brief:'+slot,'ALERT_BRIEF',lambda:[send_alerts(part) for part in chunks(brief(base,'alerts'))])
+            result['alert_channel_status']=alert_status
+
+            if base==BASE:
+                from operator_flow import brief
+                from monitor_store import connect,notice
+                from approval_engine import security_token,policy,NoRedirect
+                def send_alert_brief():
+                    for part in chunks(brief(base,'alerts')):
+                        payload={'chat_id':policy()['chat_id'],'text':part,'disable_web_page_preview':True}
+                        req=urllib.request.Request('https://api.telegram.org/bot'+security_token()+'/sendMessage',data=json.dumps(payload).encode(),headers={'Content-Type':'application/json'})
+                        with urllib.request.build_opener(NoRedirect()).open(req,timeout=20) as response:reply=json.load(response)
+                        if reply.get('ok') is not True:raise RuntimeError('ALERT_BRIEF_SEND_FAILED')
+                with connect(base) as db:notice(db,'alert-brief:'+slot,'ALERT_BRIEF',send_alert_brief)
             if result['status']=='SENT':state['events']=list(current);state['last_report']=now();atomic(state_path,state)
             return result
         new=[message for key,message in current.items() if key not in state['events']]

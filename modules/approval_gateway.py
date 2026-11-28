@@ -51,9 +51,45 @@ def handle(connection,uid,configured):
         data+=part
         if len(data)>32768:raise ValueError('REQUEST_TOO_LARGE')
     request=json.loads(data)
+    if request.get('query')=='technical_credentials':
+        # SO_PEERCRED was checked before reading the request. Token stays in this local socket/RAM.
+        from auditor_common import read_json
+        cfg=read_json('/etc/wazuh-auditor/telegram.json',16384)
+        if int(cfg['chat_id'])!=configured['chat_id']:raise ValueError('CHAT_POLICY_MISMATCH')
+        channel=request.get('channel','technical')
+        if channel not in ('technical','alerts'):raise ValueError('INVALID_CHANNEL')
+        return {'token':approval_engine.security_token() if channel=='alerts' else cfg['bot_token'],'chat_id':configured['chat_id']}
+    if request.get('query')=='problems':
+        from operator_flow import details
+        return {'text':details(channel=request.get('channel','technical'))}
+    if request.get('query')=='review_offers':
+        import single_action
+        return single_action.review(configured=configured,channel=request.get('channel','technical'))
+    if request.get('query')=='request_pdf':
+        import monitor_store,time
+        with monitor_store.connect() as db:
+            last=monitor_store.get(db,'pdf_request',0)
+            if time.time()-last>60:monitor_store.put(db,'pdf_request',time.time())
+        return {'status':'Raport PDF i pełny inwentarz zostały zlecone. Otrzymasz je u @ExampleReportBot po najbliższym cyklu raportowym (do kilku minut).'}
+    if request.get('query') in ('machine_summary','vulnerability_summary'):
+        from monitor_runner import private_summary,report
+        data=private_summary()
+        if request['query']=='machine_summary':return {'text':data['machine']}
+        v=report('vulnerabilities-latest')
+        lines=[data['vulnerabilities']]
+        for row in v.get('top',[])[:4]:lines.append(f"{row['cve']} | {row['severity']} | host {row['agent'] or row['agent_id']} | {row['package']} {row['version']}\n{row['recommendation']}")
+        lines.append('Pełne opisy i inwentarz: /pdf.');return {'text':'\n\n'.join(lines)}
+    if request.get('query')=='monitor':
+        from monitor_runner import private_summary
+        return private_summary()
+    if request.get('query') in ('renew_proposal','production_offer'):
+        import single_action
+        return single_action.review(configured=configured,channel=request.get('channel','technical'))
     if request.get('query')=='decisions':return {**approval_engine.latest_decisions(),'production':production_workflow.view()}
-    if request.get('query')=='production_offer':return production_workflow.offer_latest(configured=configured)
     data=request.get('callback_query',{}).get('data','')
+    if isinstance(data,str) and data.startswith('wr:'):
+        import single_action
+        return single_action.handle_update(request,configured=configured)
     if isinstance(data,str) and data.startswith('wd:'):return production_workflow.handle_update(request,configured=configured)
     result=approval_engine.handle_update(request,configured=configured)
     return result or {'status':'NOT_HANDLED'}

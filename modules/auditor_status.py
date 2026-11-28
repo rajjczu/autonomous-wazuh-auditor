@@ -87,7 +87,7 @@ def runtime(base=BASE):
     except (OSError,ValueError,subprocess.SubprocessError):return {'state':'UNKNOWN','running':None,'activity':'Brak bieżącego odczytu usługi'}
 
 def build_status(base=BASE):
-    result={'schema':1,'generated':now(),'warnings':[],'links':{'dashboard':'http://192.0.2.15:8788/','reports_bot':'https://t.me/ExampleReportBot','approvals_bot':'https://t.me/ExampleApprovalBot'},'runtime':runtime(base)}
+    result={'schema':1,'generated':now(),'warnings':[],'links':{'dashboard':'http://192.0.2.15:8788/','reports_bot':'https://t.me/ExampleReportBot','approvals_bot':'https://t.me/ExampleReportBot'},'runtime':runtime(base)}
     pipeline,p_age=report(base,'pipeline-latest');orch,o_age=report(base,'orchestrator-latest')
     result['cycle']={'status':orch.get('status','UNKNOWN'),'started':orch.get('started'),'finished':orch.get('finished'),'last_success':pipeline.get('last_successful_cycle'),'report':o_age,'pipeline_report':p_age,'steps':[{'name':STAGES.get(x['module'],'Kontrola lokalna'),'status':x.get('status'),'result':x.get('detail',{}).get('status')} for x in pipeline.get('results',[])],'schedule':'10 minut po zakończeniu poprzedniego cyklu'}
     try:
@@ -109,7 +109,7 @@ def build_status(base=BASE):
             item={'id':state['id'],'status':state['status'],'hash':state.get('manifest_sha256'),'title':'Porządkowanie 58 powielonych dekoderów Sysmon' if manifest.get('template')=='remove-identical-sysmon-v1' else 'Propozycja zmiany rulesetu','benefit':'Usunięcie powielonych definicji ułatwi utrzymanie. Nie udowodniono redukcji alertów ani poprawy wydajności.','risk':'Sprawdzono ograniczony zestaw historycznych zdarzeń. Potrzebna ocena człowieka.','test_status':test.get('status','NOT_TESTED'),'test_finished':test.get('finished'),'rollback_verified':test.get('rollback_verified',False),'report_sha256':__import__('hashlib').sha256(__import__('auditor_common').canonical(test)).hexdigest() if test else None}
             steps=test.get('steps',{});item['regressions']={name:{k:v for k,v in row.items() if k in ('total','passed','warnings')} for name,row in steps.items() if 'regression' in name and isinstance(row,dict)}
             try:
-                rows=database(base,'approvals.db','SELECT status,expires,message_id,report_sha256 FROM approvals WHERE candidate_id=? ORDER BY updated DESC LIMIT 1',(item['id'],))
+                rows=database(base,'approvals.db',"SELECT status,expires,message_id,report_sha256 FROM approvals WHERE candidate_id=? AND status!='REPLACED' ORDER BY updated DESC LIMIT 1",(item['id'],))
                 if rows:
                     row=rows[0];item['approval']={'status':row['status'],'expires':dt.datetime.fromtimestamp(row['expires'],dt.timezone.utc).isoformat(),'expired':row['expires']<=time.time(),'message_recorded':row['message_id'] is not None,'version_current':row['report_sha256']==item['report_sha256']}
             except (OSError,ValueError,sqlite3.Error):item['approval']={'status':'UNAVAILABLE'}
@@ -133,6 +133,12 @@ def build_status(base=BASE):
         result['production']=production_workflow.view(base)
     except (OSError,ValueError,sqlite3.Error):result['production']={'enabled':False,'requests':[],'status':'UNAVAILABLE'};result['warnings'].append('Odczyt kolejki wdrożeń chwilowo niedostępny.')
     receipt,_=report(base,'telegram-report-latest');result['telegram']={k:receipt[k] for k in ('status','time','kind','message_ids','destination_bot','next_reports','error_type') if k in receipt};result['telegram']['schedule']='Codziennie o 08:00 i 20:00 — Europe/Warsaw'
+    result['monitoring']={}
+    for key,name in [('machine','machine-telemetry-latest'),('references','reference-updates-latest'),('vulnerabilities','vulnerabilities-latest'),('security_alerts','security-alerts-latest'),('documents','technical-report-latest')]:
+        data,age=report(base,name)
+        if key=='vulnerabilities':data={k:data[k] for k in ('time','status','total_package_findings','distinct_cves','severity','new','resolved_since_previous') if k in data}
+        if key=='security_alerts':data={k:data[k] for k in ('time','status','new_events','count','lag_seconds') if k in data}
+        result['monitoring'][key]={**data,'freshness':age}
     return result
 
 def main():

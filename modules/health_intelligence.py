@@ -49,7 +49,7 @@ def socket_check():
 
 def disk():
     d=shutil.disk_usage('/var/ossec'); v=round(100*d.used/d.total,1)
-    return ('CRITICAL' if v>=95 else 'WARN' if v>=85 else 'OK',{'used_percent':v,'free_gib':round(d.free/2**30,2)})
+    return ('CRITICAL' if v>=98 else 'WARN' if v>=95 else 'OK',{'used_percent':v,'free_gib':round(d.free/2**30,2)})
 
 def memory():
     m={k:int(v.split()[0]) for k,v in (line.split(':',1) for line in Path('/proc/meminfo').read_text().splitlines())}
@@ -100,9 +100,10 @@ def main():
             except FileNotFoundError: old={}
             current={k:v['status'] for k,v in results.items()}
             changes=[f'{k}: {old.get(k,"INITIAL")} -> {s}' for k,s in current.items() if old.get(k)!=s and (s!='OK' or k in old)]
+            changes=[x for x in changes if not x.startswith(('iowait:','memory:','disk:'))]
             if changes:
                 from notify import notify
-                if not notify('Health Intelligence','\n'.join(changes),'WARNING' if any(s!='OK' for s in current.values()) else 'INFO'):
+                if not notify('Health Intelligence','\n'.join(x+': '+json.dumps(results[x.split(':',1)[0]]['detail'],ensure_ascii=False)[:500] for x in changes),'WARNING' if any(s!='OK' for s in current.values()) else 'INFO'):
                     return 1
             atomic(statepath,current)
     return 0

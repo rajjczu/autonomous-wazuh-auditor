@@ -1,0 +1,21 @@
+[Unit]
+Description=Wazuh Auditor documents monitor
+After=network-online.target
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/wazuh-auditor
+ExecStart=/usr/bin/python3 /opt/wazuh-auditor/modules/monitor_runner.py documents
+TimeoutStartSec=240
+UMask=0077
+Environment=PYTHONDONTWRITEBYTECODE=1
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+ReadWritePaths=/opt/wazuh-auditor/reports /opt/wazuh-auditor/database /opt/wazuh-auditor/data
+Nice=15
+IOSchedulingClass=idle
+CPUQuota=25%
+MemoryMax=512M
+TasksMax=32

@@ -16,11 +16,11 @@ class BotTests(unittest.TestCase):
   def rpc(value):self.rpc.append(value);return {'decision_status':'APPROVED','status':'Zaakceptowano wersję.','id':'decoder-fixture001','manifest_sha256':'a'*64}
   self.bot=bot.Bot('FAKE_SECRET',123,api=self.api,read_status=lambda:{},rpc=rpc)
  def message(self,text,actor=123):return {'message':{'from':{'id':actor},'chat':{'id':123,'type':'private'},'text':text}}
- def callback(self,data='wa:a:'+'a'*24,actor=123):return {'callback_query':{'id':'fixture-callback','from':{'id':actor},'data':data,'message':{'message_id':42,'chat':{'id':123,'type':'private'},'text':'Wersja: decoder-fixture001'}}}
- def test_help_explains_two_approvals_and_removes_legacy_keyboard(self):
+ def callback(self,data='wr:y:'+'a'*24,actor=123):return {'callback_query':{'id':'fixture-callback','from':{'id':actor},'data':data,'message':{'message_id':42,'chat':{'id':123,'type':'private'},'text':'Wersja: decoder-fixture001'}}}
+ def test_help_explains_single_consent_and_offers_problem_buttons(self):
   result=self.bot.handle(self.message('/help'))
   self.assertEqual(result['status'],'HELP_SENT');payload=self.api.calls[0][1]
-  self.assertEqual(payload['reply_markup'],{'remove_keyboard':True});self.assertIn('/produkcja',payload['text']);self.assertIn('osobnej zgody',payload['text']);self.assertFalse(self.rpc)
+  self.assertIn(['Problemy','Propozycje'],payload['reply_markup']['keyboard']);self.assertIn('Zatwierdź i wykonaj',payload['text']);self.assertNotIn('osobnej zgody',payload['text']);self.assertFalse(self.rpc)
  def test_unauthorized_sender_cannot_read_or_approve(self):
   self.bot.handle(self.message('/status',999));self.bot.handle(self.callback(actor=999))
   self.assertFalse(self.api.calls);self.assertFalse(self.rpc)

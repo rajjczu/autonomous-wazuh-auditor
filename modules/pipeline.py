@@ -182,7 +182,7 @@ def cycle(base=BASE,test_candidates=True):
                     import approval_engine
                     policy=approval_engine.policy()
                     if policy.get('hook_installed') is not True:return {'status':'HOLD_EXTERNAL_BOT_PATCH_APPROVAL_REQUIRED'}
-                    result=approval_engine.offer(state['id'],base,configured=policy)
+                    result={'id':state['id'],'status':'AWAITING_OPERATOR_REVIEW','scope':'No automatic consent messages; use Propozycje.'}
                     if result.get('status')=='REJECTED':atomic(base/'proposals/candidates'/state['id']/'state.json',{**state,'status':'REJECTED','time':now()})
                     return result
                 stage(report,'approval_offer',offer)

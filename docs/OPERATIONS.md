@@ -1,42 +1,24 @@
-# Operacje i odtwarzanie
-
-## Bieżący odczyt
+# Operacje
 
 ```bash
 sudo systemctl list-timers --all 'wazuh-*'
-sudo systemctl show wazuh-orchestrator.service -p Result -p ExecMainStatus
-sudo python3 /opt/wazuh-auditor/modules/auditor_status.py
-sudo python3 /opt/wazuh-auditor/modules/production_workflow.py status
-sudo python3 /opt/wazuh-auditor/modules/telegram_reports.py preview
-```
-
-Orchestrator uruchamia decyzje, synchronizację zadań, wykonawcę dozwolonych analiz i pipeline. Jego cykl startuje zwykle 10 min po zakończeniu poprzedniego. Osobny proces produkcyjny sprawdza kolejkę co około 30–35 s; nie potrzebuje aktywnej sesji Codex.
-
-## Testy i sandbox
-
-```bash
+sudo systemctl show wazuh-orchestrator.service -p Result -p ExecMainStatus -p TimeoutStartUSec
 sudo python3 /opt/wazuh-auditor/modules/lab_sync.py plan
 sudo python3 /opt/wazuh-auditor/modules/lab_regression.py
-sudo python3 /opt/wazuh-auditor/modules/candidate_test_engine.py IDENTYFIKATOR_KANDYDATA
-sudo python3 /opt/wazuh-auditor/modules/deployment_engine.py sandbox-rehearsal IDENTYFIKATOR_KANDYDATA
+sudo python3 /opt/wazuh-auditor/modules/decoder_intelligence.py
+sudo python3 /opt/wazuh-auditor/modules/zabbix_metrics.py
 ```
 
-Nie usuwaj blokad ani dzienników w celu wymuszenia testu. Wspólna blokada lab-controller zapobiega równoległej synchronizacji, testom i wdrożeniu. Niezależny watchdog sandboxa przywraca niezakończone operacje po wygaśnięciu dzierżawy. Sprawdza ją co około 30 s; standardowo dzierżawa ma 300 s, a dłuższe operacje 600 s.
+Testy kandydatów i synchronizacja współdzielą `/opt/wazuh-auditor/database/lab-controller.lock`. Nie uruchamiać ich równolegle z ręczną edycją sandboxa. Polecenie `lab_sync.py sync` może restartować wyłącznie sandbox; wymaga braku nierozliczonej transakcji. Brak różnic nie powoduje restartu.
 
-## Wykonanie produkcyjne
+```bash
+sudo python3 /opt/wazuh-auditor/modules/candidate_test_engine.py KANDYDAT_ID
+sudo python3 /opt/wazuh-auditor/modules/deployment_engine.py sandbox-rehearsal KANDYDAT_ID
+sudo python3 /opt/wazuh-auditor/modules/deployment_engine.py plan KANDYDAT_ID
+```
 
-Zatwierdź propozycję w bocie, wyślij `/produkcja`, przeczytaj drugą wiadomość i kliknij `Uruchom na produkcji`. Osobna zgoda obejmuje pliki konkretnej wersji, restart managera i rollback. Kolejka ponownie weryfikuje aktualność testów, tożsamość hosta, konfigurację, hashe, stan usług i zasoby.
+Rehearsal przeprowadza również kontrolowany restart managera sandboxa i ponowne przeładowanie stanu bazowego po rollbacku. Pętla nie uruchamia deploy na produkcji. Podczas nowego testu poprzednia zgoda przestaje pasować do raportu. Decyzje Telegram mają ważność 4 h i nie mogą być użyte ponownie.
 
-I/O wait >30%, wolna pamięć <10%, ostrzeżenia lub błędy konfiguracji, brak MITRE w testach, zmienione hashe i nieważne zgody zatrzymują wykonanie. Zajęta blokada przed zużyciem zgody pozostawia zadanie w kolejce bez wydłużania okna. Inna blokada wymaga nowej zgody po usunięciu przyczyny.
+Po przerwaniu kontrolera nie usuwać dzienników i backupów. Watchdog sandboxa sprawdza dzierżawę co około 30 s, po starcie maszyny po 60 s. Zwykła dzierżawa to 300 s; dłuższe operacje synchronizacji i restartu mają 600 s. Przy RECOVERY_FAILED pętla zatrzymuje nowe operacje laboratoryjne i raportuje problem. Odtworzenie musi zakończyć się identycznym snapshotem oraz działającym managerem.
 
-Po restarcie wymagane są zdrowe usługi, prawidłowe hashe i 7 syntetycznych testów SSH/pfSense bez ostrzeżeń. Dopuszczone są do 3 prób gotowości co 5 s; wcześniejsze próby pozostają w dzienniku. Spadek alertów nie stanowi dowodu poprawy.
-
-## Awaria
-
-`ROLLED_BACK` oznacza potwierdzone odtworzenie, walidację, restart i hashe. `RECOVERY_REQUIRED` oznacza niepewną/przerwaną operację i blokadę kolejnych prób. Nie zamieniaj tego stanu na sukces ani nie usuwaj dzienników. Operator musi sprawdzić pliki, backup i managera. Brak potwierdzenia wysyłki wiadomości nie oznacza braku wykonania; odczytaj bazę przez `/decyzja` i panel.
-
-Dzienniki: `database/deployments/*.json`; pliki poprzednie: `backups/deploy-*`; decyzje: `database/approvals.db`; wynik: `reports/production-workflow-latest.json`. Stan zgód i backupy nie należą do publicznego GitHuba.
-
-Wyłączanie nowych zleceń: zatrzymaj `wazuh-auditor-production.timer` i ustaw `enabled=false` w prywatnej konfiguracji. Nie zabijaj działającej operacji APPLYING bez sprawdzenia jej stanu. Aktualizacja audytora i odtworzenie kodu nie wymagają samoczynnego restartu produkcyjnego Wazuh.
-
-Zabbix odczytuje agregat `/var/lib/wazuh-auditor/metrics.json` z prawami root:zabbix 640, katalog 750. Dostarczone szablony wymagają osobnego importu i dopasowania; ich obecność w repozytorium nie oznacza uruchomionych alarmów Zabbix.
+Metryki są dostępne dla Zabbix przez `/var/lib/wazuh-auditor/metrics.json` (root:zabbix, 640; katalog 750). Agent może odczytać je standardowym vfs.file.contents bez nowych UserParameter i bez restartu agenta. Import szablonu serwerowego opisuje PROJECT_STATUS.md.

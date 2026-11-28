@@ -65,7 +65,7 @@ class ProductionTests(unittest.TestCase):
   with flow.connect(self.base) as db:self.assertEqual(db.execute('SELECT status FROM production_requests').fetchone()[0],'SEND_UNCERTAIN')
  def test_offer_discloses_known_production_blocker_without_bypassing_it(self):
   common.atomic(self.base/'reports/production-workflow-preflight-latest.json',{'readiness':'BLOCKED','mitre_blocker':True})
-  self.offer();text=self.calls[0][1]['text'];self.assertIn('brak wpisów MITRE',text);self.assertIn('nie omija',text);self.assertEqual(self.state()['status'],'PENDING')
+  self.offer();text=self.calls[0][1]['text'];self.assertIn('błędy odczytu technik MITRE',text);self.assertIn('nie omija',text);self.assertEqual(self.state()['status'],'PENDING')
   self.assertEqual(flow.view(self.base)['readiness'],'BLOCKED');self.assertTrue(flow.view(self.base)['mitre_blocker'])
  def test_disabled_workflow_cannot_offer_queue_or_dispatch(self):
   with patch.object(flow,'enabled',return_value=False):
@@ -175,7 +175,7 @@ class BotProductionTests(unittest.TestCase):
    def call(self,m,p):calls.append((m,p));return {'message_id':1,'chat':{'id':123}} if m=='sendMessage' else True
   def rpc(value):requests.append(value);return gateway.decision_response({'status':'PRODUCTION_QUEUED','id':'decoder-fixture001','request_id':'production-fixture','window_end':time.time()+1800})
   instance=bot.Bot('FIXTURE',123,API(),rpc=rpc)
-  result=instance.handle({'callback_query':{'id':'fixture','from':{'id':123},'data':'wd:y:'+'a'*24,'message':{'message_id':42,'chat':{'id':123}}}})
+  result=instance.handle({'callback_query':{'id':'fixture','from':{'id':123},'data':'wr:y:'+'a'*24,'message':{'message_id':42,'chat':{'id':123}}}})
   self.assertEqual(result['status'],'PRODUCTION_QUEUED');self.assertTrue(requests);self.assertIn('POTWIERDZENIE ZGODY PRODUKCYJNEJ',calls[1][1]['text'])
  def test_production_command_requests_offer_from_gateway(self):
   calls=[]
@@ -184,12 +184,12 @@ class BotProductionTests(unittest.TestCase):
   def rpc(value):calls.append(value);return {'status':'PRODUCTION_PENDING'}
   instance=bot.Bot('FIXTURE',123,API(),read_status=lambda:(_ for _ in ()).throw(AssertionError()),rpc=rpc)
   instance.handle({'message':{'from':{'id':123},'chat':{'id':123},'text':'/produkcja'}})
-  self.assertEqual(calls,[{'query':'production_offer'}])
+  self.assertEqual(calls,[{'query':'review_offers','channel':'technical'}])
  def test_gateway_production_offer_keeps_uid_boundary(self):
   class Connection:
    def settimeout(self,n):pass
    def recv(self,n):return b'{"query":"production_offer"}\n'
-  with patch.object(flow,'offer_latest',return_value={'status':'PRODUCTION_PENDING'}) as offer:
+  with patch('single_action.review',return_value={'status':'PRODUCTION_PENDING'}) as offer:
    with self.assertRaises(ValueError):gateway.handle(Connection(),999,{'bot_uid':42})
    offer.assert_not_called();self.assertEqual(gateway.handle(Connection(),42,{'bot_uid':42})['status'],'PRODUCTION_PENDING')
 

@@ -1,6 +1,6 @@
 # Autonomous Wazuh Auditor
 
-Audytor Wazuh: analiza lokalnych danych, kolejka zadań SOC, publiczny research AI, testy w izolowanym Managerze oraz kontrolowane wdrożenie po osobnej zgodzie operatora w Telegramie.
+Audytor Wazuh: analiza lokalnych danych, kolejka zadań SOC, publiczny research AI, testy w izolowanym Managerze oraz kontrolowane wdrożenie po jednej jawnej zgodzie wykonawczej operatora w Telegramie.
 
 To publiczna kopia kodu istniejącego projektu. Dane środowiska zastąpiono przykładami; konfiguracje są wyłączone. Repozytorium nie zawiera kluczy, tokenów, haseł, rzeczywistych logów, baz SQLite ani prywatnego rulesetu.
 
@@ -10,7 +10,7 @@ To publiczna kopia kodu istniejącego projektu. Dane środowiska zastąpiono prz
 - Prowadzi zadania, priorytety i historię w SQLite. Duży wolumen zdarzeń nie jest automatycznie uznawany za fałszywe alarmy.
 - Wysyła do modeli wyłącznie zweryfikowane publiczne materiały i stałe publiczne tematy. Prywatne XML, logi, konfiguracje i dane urządzeń pozostają lokalne.
 - Tworzy kandydaty z deterministycznych szablonów, testuje je w sandboxie i obowiązkowo odtwarza stan bazowy. Obecny konkretny szablon porządkuje 58 identycznych definicji Sysmon; nie jest uniwersalnym generatorem napraw.
-- Rozdziela akceptację propozycji od zgody na jej wykonanie. `/produkcja` przygotowuje osobny przycisk uruchamiający kolejkę wdrożenia.
+- Rozdziela widoki **Problemy** i **Propozycje**. Pierwszy pokazuje wszystkie ustalenia; drugi wyłącznie gotowe, przetestowane zmiany. Jeden przycisk **Zatwierdź i wykonaj** uruchamia kolejkę wykonawczą; nie ma drugiej zgody.
 - Sprawdza hashe, aktualność testów, stan usług i zasoby; wykonuje backup, walidację, restart managera, kontrolę detekcji i rollback przy błędzie.
 - Udostępnia stronę podglądu w LAN, polecenia Telegram, raporty o 08:00 i 20:00 Europe/Warsaw oraz zagregowane metryki Zabbix.
 
@@ -22,12 +22,18 @@ flowchart LR
   B --> C[Kandydat z szablonu]
   B --> P[Publiczny research AI]
   C --> D[Sandbox: testy i rollback]
-  D --> E[Akceptacja propozycji]
-  E --> F[Osobna zgoda produkcyjna]
+  D --> E[Gotowa propozycja]
+  E --> F[Zatwierdź i wykonaj]
   F --> G[Kolejka i kontrole]
   G --> H[Backup, zmiana, restart i testy]
   H --> I[Wynik albo rollback]
 ```
+
+## Aktualny interfejs 2.7
+
+Dwa boty mają wspólny układ: **Problemy → Propozycje → Zatwierdź i wykonaj → wynik**. Bot techniczny obejmuje zasoby i podatności, drugi alerty oraz przegląd FP. Krótkie raporty co 12h zawierają problem, wpływ i proponowane rozwiązanie. Szczegóły i PDF są dostępne na żądanie. Niegotowe zmiany nie dostają przycisku. Reguły tłumiące wymagają potwierdzenia FP i testów.
+
+[Instrukcja aktualnego przepływu](docs/OPERATOR_FLOW_2_7.md). Starsze opisy dwóch etapów zgody dokumentują poprzednią wersję; nie są bieżącym sposobem obsługi.
 
 ## Dokumentacja
 

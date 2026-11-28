@@ -118,8 +118,9 @@ class ExistingContracts(unittest.TestCase):
         cfg=self.base/'telegram.json';cfg.write_text(json.dumps({'bot_token':'FAKE_TOKEN_SECRET','chat_id':123}))
         output=io.StringIO()
         error=urllib.error.HTTPError('https://api.telegram.org/FAKE_TOKEN_SECRET',401,'fixture',{},None)
-        with patch.object(notify,'CONFIG',cfg),patch.object(notify.urllib.request,'urlopen',side_effect=error),contextlib.redirect_stdout(output):
-            self.assertFalse(notify.notify('fixture','fixture'))
+        with patch.object(notify,'CONFIG',cfg),patch.object(notify.urllib.request,'build_opener') as opener,contextlib.redirect_stdout(output):
+            opener.return_value.open.side_effect=error
+            self.assertFalse(notify.notify('fixture','fixture','ERROR',base=self.base))
         self.assertNotIn('FAKE_TOKEN_SECRET',output.getvalue())
 
 if __name__=='__main__':unittest.main()

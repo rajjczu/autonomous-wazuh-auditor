@@ -73,7 +73,7 @@ def offer(cid,base=BASE,configured=None,send=approvals.telegram):
         if readiness_path.exists():
             readiness=read_json(readiness_path,32768)
             if readiness.get('readiness')=='BLOCKED':
-                issue='Testy produkcyjne zgłaszają brak wpisów MITRE w bazie Wazuh.' if readiness.get('mitre_blocker') else 'Testy produkcyjne nie potwierdziły gotowości.'
+                issue='Manager zgłasza błędy odczytu technik MITRE.' if readiness.get('mitre_blocker') else 'Testy produkcyjne nie potwierdziły gotowości.'
                 text+='\n\nUWAGA — OSTATNIA KONTROLA PRODUKCJI\n'+issue+' Wykonanie jest obecnie zablokowane. Kliknięcie zapisze próbę wykonania, ale nie omija tych kontroli. Audytor powtórzy sprawdzenie i poda wynik; przy utrzymaniu problemu nie zmieni plików.'
         try:
             # Show no actionable buttons until message binding is durably committed.
@@ -231,6 +231,15 @@ def run_once(base=BASE,deployer=None,send=approvals.telegram,runtime=None):
 
 def offer_latest(base=BASE,configured=None,send=approvals.telegram):
     configured=configured or approvals.policy()
+    readiness_path=base/'reports/production-workflow-preflight-latest.json'
+    health_path=base/'reports/health-intelligence-latest.json'
+    readiness=read_json(readiness_path,32768) if readiness_path.exists() else {}
+    health=read_json(health_path) if health_path.exists() else {}
+    mitre=health.get('checks',{}).get('mitre',{})
+    if readiness.get('readiness')=='BLOCKED' or mitre.get('detail',{}).get('warnings',0)>0:
+        reason='Manager zgłasza błędy odczytu technik MITRE; kontrola bezpieczeństwa zatrzymuje zmianę.' if readiness.get('mitre_blocker') or mitre.get('detail',{}).get('warnings',0)>0 else 'Ostatnia kontrola nie potwierdziła gotowości produkcji.'
+        return {'status':'NIE MOGĘ TERAZ WYKONAĆ ZMIANY.\n'+reason+'\nNie wysłałem kolejnego przycisku zgody. Duplikaty nadal istnieją; wcześniejsza akceptacja jest zapisana, lecz nie oznacza wdrożenia. Najpierw potrzebna naprawa przyczyny i ponowny test gotowości.','readiness':'BLOCKED','reason_code':'KNOWN_PRODUCTION_BLOCKER','already_offered':False}
+
     with connect(base) as db:
         rows=db.execute("SELECT candidate_id FROM approvals WHERE status='APPROVED' AND consumed IS NULL AND expires>? AND chat_id=? ORDER BY decision_time DESC LIMIT 10",(time.time(),configured['chat_id'])).fetchall()
     if not rows:raise ValueError('PROPOSAL_APPROVAL_REQUIRED')

@@ -1,25 +1,20 @@
 # Konfiguracja
 
-W repozytorium są wyłącznie puste lub wyłączone przykłady. Właściwe konfiguracje należą do `/etc/wazuh-auditor`, poza Git, root:root, tryb 600; katalog 700.
-
-| Plik prywatny | Przykład / znaczenie |
+| Plik | Znaczenie |
 |---|---|
-| `indexer.json` | `examples/indexer.json.example`; lokalny Indexer TLS, konto `wazuh-auditor-ro` z minimalnym dostępem do odczytu wskazanego indeksu |
-| `models.json` | Wybrana lista dostępnych modeli, limity RPM/TPM/RPD, wspólny circuit breaker; przykład domyślnie wyłączony |
-| `gemini.key` | Klucz API, przykład jest pusty; nie umieszczaj go w kodzie ani repozytorium |
-| `telegram.json` | Token nadawcy sprawozdań i prywatny czat |
-| `approval-policy.json` | ID uprawnionych osób, ten sam czat, UID procesu bota, ścieżka bootstrapu i stan integracji |
-| `pipeline.json` | Włącznik pętli audytora |
-| `production-workflow.json` | Włącznik procesu wykonawczego; nie jest zgodą na konkretną zmianę |
-| `ssh/lab_ed25519` | Dedykowany prywatny klucz laboratorium; brak w repozytorium |
-| `ssh/lab_known_hosts` | Zweryfikowany publiczny klucz hosta sandboxa |
+| /etc/wazuh-auditor/models.json | Zweryfikowane identyfikatory w lokalnej allowliście, priorytety i limity routera |
+| /etc/wazuh-auditor/gemini.key | Istniejący sekret API, odczytywany wyłącznie do uwierzytelnienia |
+| /etc/wazuh-auditor/telegram.json | Dotychczasowy nadawca powiadomień |
+| /etc/wazuh-auditor/approval-policy.json | Jawne ID zatwierdzających, czat, UID bota, ścieżka istniejącego źródła poświadczenia i stan integracji |
+| /etc/wazuh-auditor/pipeline.json | enabled: przełącznik nowej pętli |
+| /etc/wazuh-auditor/production-release.json | Osobna zgoda na konkretny pierwszy rollout, restart managera, rollback i okno maks. 30 min |
+| /etc/wazuh-auditor/ssh/lab_ed25519 | Istniejący klucz SSH do laboratorium |
+| /etc/wazuh-auditor/ssh/lab_known_hosts | Zaufany publiczny klucz hosta, StrictHostKeyChecking=yes |
 
-Przykładowe IP `192.0.2.15`, `192.0.2.44`, sieć `192.0.2.0/24`, konto `auditor-bot` i nazwy `ExampleApprovalBot` / `ExampleReportBot` są neutralnymi ustawieniami publicznej kopii. `scripts/configure_site.py` tworzy dostosowaną kopię poza katalogiem Git; nie przyjmuje haseł ani tokenów.
+Nie umieszczać sekretów w dokumentacji ani argumentach poleceń. Plik production-release.json nie jest tworzony automatycznie. Oprócz niego wdrożenie wymaga ważnej, jednorazowej decyzji z Approval Engine i niezmienionego SHA manifestu, raportu i konfiguracji.
 
-`examples/models.json.example` ma pustą listę modeli. Uzupełnij ją dopiero po weryfikacji rzeczywistej dostępności i limitów na własnym koncie. Wbudowane historyczne preferencje routera nie są gwarancją dostępu do tych modeli. Publiczny research jest ograniczony: do 5 rund, 10 źródeł i 6 wywołań na zadanie, w tym błędy. Główny model zużywa maksymalnie 4 próby; do 2 pozostają na niezależnego recenzenta. Wszystkie moduły współdzielą ai.lock i ai.db.
+Orchestrator korzysta z ProtectHome=tmpfs oraz pojedynczego BindReadOnlyPaths do istniejącego pliku bota. Udostępnia to konieczne źródło uwierzytelnienia w jego dotychczasowym miejscu, bez kopiowania poświadczeń i bez odsłaniania innych plików domowych. Mechanizm opisuje [systemd.exec](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html#ProtectHome=).
 
-Lokalne prywatne próbki: domyślnie do 4 MiB / 4000 rekordów, do 8 na każdy Event ID 1/3/5, retencja 7 dni od zebrania i limit 32 MiB. Stare zdarzenie nie staje się bieżącym przez ponowne pobranie.
+Research: do 5 rund, 10 źródeł i 6 wywołań generatywnych na zadanie łącznie z błędami. Główny worker zużywa maksymalnie 4, zachowując 2 na inny model recenzenta. Dispatcher stosuje analogiczny podział. Wspólne liczniki RPM/TPM/RPD i circuit breaker są w ai.db. Limity konfiguracji nie są potwierdzeniem limitów przydzielonych przez dostawcę. Aktualna dostępność modeli znajduje się w raportach AI; nie zakładać działania wszystkich fallbacków.
 
-Gateway weryfikuje UID przez SO_PEERCRED i zapisuje decyzje SQLite FULL. Decyzja dotyczy hasha manifestu i raportu, użytkownika, czatu, wiadomości i nonce. Zgoda propozycji: do 4 h; przycisk wykonania: do 10 min; okno startu: do 30 min, ograniczone ważnością zgody propozycji. Zgoda jest jednokrotna.
-
-Rzeczywiste wykonanie tworzy plik root-only w `/run/wazuh-auditor/releases/`, a potem go usuwa. Historyczna ręczna ścieżka `/etc/wazuh-auditor/production-release.json` nie jest potrzebna do zwykłej obsługi Telegram i nie została dołączona jako gotowa autoryzacja.
+Domyślnie kolektor: 4 MiB, 4000 rekordów, 8 przypadków na każdy Event ID 1/3/5. Prywatna retencja: 7 dni od zebrania, repozytorium do 32 MiB. Wiek zdarzenia i archiwum są przechowywane oddzielnie. Historyczne dane nie reprezentują bieżącego środowiska.

@@ -27,5 +27,8 @@ TasksMax=32
 Environment=PYTHONDONTWRITEBYTECODE=1
 UMask=0077
 
+ExecStart=
+ExecStart=/usr/bin/python3 /usr/local/lib/wazuh-auditor/auditor_bot.py
+
 [Install]
 WantedBy=multi-user.target

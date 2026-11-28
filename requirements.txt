@@ -1,2 +1,3 @@
-# Runtime uses Python 3.12 standard library only.
-# System requirements are listed in docs/INSTALLATION.md.
+# Linux Python 3.12; PDF reports additionally require ReportLab.
+# Install python3-reportlab and fonts-dejavu-core using the OS package manager.
+# See docs/MONITORING_2_6.md.

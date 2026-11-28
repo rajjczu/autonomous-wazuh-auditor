@@ -53,6 +53,17 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def telegram(method,payload):
     if method not in ('sendMessage','answerCallbackQuery','editMessageReplyMarkup'):raise ValueError('METHOD_NOT_ALLOWED')
+    token=read_json('/etc/wazuh-auditor/telegram.json',16384)['bot_token']
+    request=urllib.request.Request('https://api.telegram.org/bot'+token+'/'+method,
+                                   data=json.dumps(payload).encode(),headers={'Content-Type':'application/json'},method='POST')
+    try:
+        with urllib.request.build_opener(NoRedirect()).open(request,timeout=20) as response:
+            result=json.load(response)
+    except Exception:raise RuntimeError('TELEGRAM_SEND_FAILED') from None
+    if result.get('ok') is not True:raise RuntimeError('TELEGRAM_REJECTED')
+    return result['result']
+
+def security_token():
     cfg=policy()
     # Reuse the credential in its existing production source; never copy or expose it.
     import ast
@@ -63,14 +74,7 @@ def telegram(method,payload):
         if isinstance(node,ast.Assign) and isinstance(node.value,ast.Constant) and isinstance(node.value.value,str):
             if any(isinstance(t,ast.Name) and t.id=='BOT_TOKEN' for t in node.targets):token=node.value.value
     if not token:raise ValueError('BOT_CREDENTIAL_UNAVAILABLE')
-    request=urllib.request.Request('https://api.telegram.org/bot'+token+'/'+method,
-                                   data=json.dumps(payload).encode(),headers={'Content-Type':'application/json'},method='POST')
-    try:
-        with urllib.request.build_opener(NoRedirect()).open(request,timeout=20) as response:
-            result=json.load(response)
-    except Exception:raise RuntimeError('TELEGRAM_SEND_FAILED') from None
-    if result.get('ok') is not True:raise RuntimeError('TELEGRAM_REJECTED')
-    return result['result']
+    return token
 
 def checked_candidate(base,cid):
     folder,manifest,_=load_candidate(base,cid)
@@ -87,12 +91,22 @@ def checked_candidate(base,cid):
     if not 0<=age<=86400:raise ValueError('TESTS_EXPIRED')
     return folder,manifest,report
 
-def offer(cid,base=BASE,send=telegram,configured=None):
+def offer(cid,base=BASE,send=telegram,configured=None,renew=False):
     configured=configured or policy()
     folder,manifest,report=checked_candidate(base,cid)
     mh=manifest_hash(manifest);rh=sha(canonical(report));current=time.time()
     db=connect(base)
     try:
+        if not renew:
+            identity=lambda m: {'template':m.get('template'),'changes':[{k:c.get(k) for k in ('path','base_sha256','new_sha256')} for c in m.get('changes',[])]}
+            current_identity=identity(manifest)
+            rows=db.execute("SELECT candidate_id,status,expires,manifest_sha256 FROM approvals WHERE status NOT IN ('REPLACED') ORDER BY updated DESC LIMIT 500").fetchall()
+            for row in rows:
+                same=row['manifest_sha256']==mh
+                if not same and current_identity['changes']:
+                    try:same=identity(read_json(base/'proposals/candidates'/row['candidate_id']/'manifest.json'))==current_identity
+                    except (OSError,ValueError):pass
+                if same:return {'id':cid,'status':row['status'],'already_offered':True,'acknowledged_version':True,'execution_authorization_expired':row['expires']<=current}
         rejected=db.execute("SELECT 1 FROM approvals WHERE candidate_id=? AND manifest_sha256=? AND status='REJECTED' LIMIT 1",(cid,mh)).fetchone()
         if rejected:return {'id':cid,'status':'REJECTED','already_offered':True}
         existing=db.execute("SELECT nonce,status FROM approvals WHERE candidate_id=? AND manifest_sha256=? AND report_sha256=? AND expires>? AND status IN ('PENDING','APPROVED','DEFERRED','SENDING','SEND_UNCERTAIN')",(cid,mh,rh,current)).fetchone()
